@@ -44,11 +44,11 @@ _Avoid_: vote, agreement, rating, position
 of a relation. `fallacy` bears on the form of the target. Mixing content and form judgements is what
 makes a thread look like a fight when it is only two answers to two different questions.
 
-**Rattachement / identity**:
+**Identity**:
 The relation type asserting that two nodes are one. It is a relation like any other, so it is dated,
 targetable and contestable through stances. The merge is its effect, computed for a reader, never a
 stored object.
-_Avoid_: merge as an entity, deduplication, equivalence (a different type), binding
+_Avoid_: merge as an entity, deduplication, equivalence (a different type), binding, rattachement
 
 **Cluster**:
 The set of nodes a reader sees as one, computed at read time from the identity relations that reader
