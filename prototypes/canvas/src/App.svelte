@@ -3,6 +3,7 @@
   import {
     graph,
     formatDate,
+    formatShortDate,
     dayNumber,
     dateFromDayNumber,
     EARLIEST,
@@ -61,13 +62,15 @@
           author: statement.author,
           authorLabel: LOCUTORS[statement.author]?.name ?? 'Inconnu',
           dateLabel: formatDate(statement.date),
-          positions: graph.positionsOn(statement.id),
+          createdLabel: statement.kind === 'question' ? 'Posée le' : 'Écrite le',
           muted: statement.space !== 'moi',
           stances: graph.stancesOn(statement.id).map((stance) => ({
             id: stance.id,
-            locutor: stance.locutor,
+            locutor: LOCUTORS[stance.locutor]?.name ?? stance.locutor,
             kind: stance.kind,
             sense: STANCE_LABELS[stance.kind],
+            date: stance.date,
+            dateLabel: formatShortDate(stance.date),
           })),
         },
       });
@@ -149,7 +152,7 @@
       node,
       stances: graph.stancesOn(node.id).map((stance) => ({
         id: stance.id,
-        locutor: stance.locutor,
+        locutor: LOCUTORS[stance.locutor]?.name ?? stance.locutor,
         kind: stance.kind,
         sense: STANCE_LABELS[stance.kind],
         dateLabel: formatDate(stance.date),
@@ -187,7 +190,7 @@
       minZoom={0.2}
       maxZoom={1.8}
       nodesConnectable={false}
-      deleteKey={null}
+      deleteKey={[]}
       onnodeclick={({ node }) => {
         graph.editing = node.id;
       }}

@@ -40,6 +40,12 @@ const frenchDate = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
 });
 
+const frenchShortDate = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 export const TODAY = '2026-12-31';
 export const EARLIEST = '2026-09-01';
 
@@ -57,6 +63,10 @@ export function dateFromDayNumber(day) {
 
 export function formatDate(isoDate) {
   return frenchDate.format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+export function formatShortDate(isoDate) {
+  return frenchShortDate.format(new Date(`${isoDate}T12:00:00Z`));
 }
 
 class Graph {
@@ -216,16 +226,6 @@ class Graph {
     }
     const relation = this.relation(id);
     if (relation) Object.assign(relation, patch);
-  }
-
-  /** What the screen shows about positions: how many, and is it contested. */
-  positionsOn(nodeId) {
-    const list = this.stancesOn(nodeId);
-    return {
-      count: list.length,
-      contested: list.some((stance) => stance.kind === 'disagree'),
-      held: list.some((stance) => stance.kind === 'agree'),
-    };
   }
 
   move(nodes) {

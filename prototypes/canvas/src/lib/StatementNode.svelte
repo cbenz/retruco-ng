@@ -24,23 +24,32 @@
 
   <p class="text">{data.text}</p>
 
-  <footer class="meta">
+  <p class="meta">
+    <span>{data.createdLabel}</span>
     <span>{data.dateLabel}</span>
-    {#if data.positions.count > 0}
-      <button
-        class={['positions', data.positions.contested && 'is-contested']}
-        title="Voir les positions sur cette phrase"
-        onclick={(event) => {
-          event.stopPropagation();
-          graph.listing = data.id;
-        }}
-        onpointerdown={(event) => event.stopPropagation()}
-      >
-        {data.positions.count}
-        {data.positions.count > 1 ? 'positions' : 'position'}
-      </button>
-    {/if}
-  </footer>
+  </p>
+
+  {#if data.stances.length > 0}
+    <ul class="stances">
+      {#each data.stances as stance (stance.id)}
+        <li>
+          <button
+            class="stance"
+            title="Voir les positions sur cette phrase"
+            onclick={(event) => {
+              event.stopPropagation();
+              graph.listing = data.id;
+            }}
+            onpointerdown={(event) => event.stopPropagation()}
+          >
+            <span class="who">{stance.locutor}</span>
+            <span class={['sense', stance.kind]}>{stance.sense}</span>
+            <time datetime={stance.date}>{stance.dateLabel}</time>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 <style>
@@ -128,29 +137,60 @@
     color: #8a8172;
   }
 
-  .positions {
-    margin-left: auto;
-    padding: 1px 7px;
-    border: 1px solid #cdc6b8;
-    border-radius: 999px;
-    background: #f4f1ea;
+  .stances {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One stance, one line: who holds it, how, and since when. */
+  .stance {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    width: 100%;
+    padding: 4px 0 3px;
+    border: 0;
+    border-top: 1px solid #ece8de;
+    background: none;
     color: #5d564a;
-    font-family: inherit;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    text-transform: none;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11.5px;
+    text-align: left;
     cursor: pointer;
   }
 
-  .positions:hover {
-    border-color: #a89e8b;
+  .stance:hover .who {
     color: #26221c;
   }
 
-  .positions.is-contested {
+  .sense {
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+
+  .sense.agree {
+    background: #e8efe3;
+    color: #3d5530;
+  }
+
+  .sense.disagree {
     background: #f6e6e2;
-    border-color: #d9b7ae;
     color: #7a3a2c;
+  }
+
+  .sense.examine {
+    background: #f2efe4;
+    color: #6b6047;
+  }
+
+  .stance time {
+    margin-left: auto;
+    color: #8a8172;
+    font-size: 10.5px;
+    white-space: nowrap;
   }
 
   /* A node from another space reads muted: grey text, dotted outline, pale fill. */
