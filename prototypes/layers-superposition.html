@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>PROTOTYPE — superposer deux visions (ticket #3)</title>
+<style>
+  :root { --ink:#14181f; --muted:#6b7280; --line:#d8dde5; --accent:#2f5fd0; --ok:#1a7f4b; --no:#b3261e; --wait:#8a6d1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:36px 28px 80px; font:16px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:#fbfbfc; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:34px 0 10px; }
+  .lead { max-width:74ch; color:#333; margin:0 0 6px; }
+  .banner { display:inline-block; margin-bottom:18px; padding:3px 10px; border-radius:999px; background:#fff3cd;
+            color:#7a5b00; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  .wrap { display:grid; grid-template-columns: minmax(0,1fr) 380px; gap:28px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .modebar { display:flex; gap:8px; margin:14px 0 0; flex-wrap:wrap; }
+  .modebar button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  .modebar button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  svg { display:block; width:100%; height:auto; }
+  .node rect { fill:#fff; stroke:#9aa4b2; stroke-width:1.5; rx:8; }
+  .node.link rect { stroke-dasharray:5 4; }
+  .node text { font-size:11.5px; }
+  .node .own { font-size:10px; fill:var(--muted); }
+  .edge { fill:none; stroke-width:1.8; }
+  .edge.accepted { stroke:var(--ok); }
+  .edge.refused { stroke:var(--no); stroke-dasharray:4 4; }
+  .edge.pending { stroke:var(--wait); stroke-dasharray:2 5; }
+  .edge-label { font-size:10px; }
+  .graft { fill:none; stroke:#7b3fb5; stroke-width:1.6; }
+  button.act { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  button.act:hover { border-color:var(--accent); color:var(--accent); }
+  button.act.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  select, input[type=text] { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600; }
+  .pill.proposé, .pill.en_attente { background:#fff4d6; color:var(--wait); }
+  .pill.accepté { background:#e3f4ea; color:var(--ok); }
+  .pill.refusé { background:#fbe6e4; color:var(--no); }
+  .tabs { display:flex; gap:6px; border-bottom:1px solid var(--line); margin:10px 0 14px; }
+  .tabs button { border:0; background:none; padding:8px 12px; font-size:13px; cursor:pointer; color:var(--muted); border-bottom:2px solid transparent; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  .steps { display:flex; flex-direction:column; gap:8px; }
+  .step { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .step.done { background:#f4f7ff; }
+  .step .n { color:var(--muted); font-size:12px; min-width:1.2em; }
+  .step .txt { flex:1; font-size:13px; }
+  .muted { color:var(--muted); }
+  .small { font-size:12.5px; }
+  .flash { outline:2px solid var(--accent); outline-offset:2px; }
+  code { background:#f1f3f6; padding:1px 4px; border-radius:4px; font-size:12.5px; }
+</style>
+
+<h1>Tickets #3 — superposer deux visions</h1>
+<p class="banner">Prototype jetable — jamais en production</p>
+<p class="lead">
+  <strong>La question.</strong> « Inter-connecter plusieurs graphes » veut-il dire : deux graphes côte à côte
+  (i), un nœud commun à plusieurs visions (ii), ou bien des assertions de merge personnelles que
+  l'autre peut refuser (iii) ? Le porteur du projet a écarté (ii) et (iii) faute de les voir.
+  Ce fichier les montre sur le même petit jeu de données, et laisse greffer un contre-argument sur un
+  lien plutôt que sur un nœud.
+</p>
+<p class="lead">
+  <strong>Ce qu'on cherche à sentir.</strong> Qu'est-ce que chaque lecture demande au modèle, et ce
+  qu'on perd quand on passe de l'une à l'autre — en particulier : que devient le désaccord quand une
+  plateforme décide que deux nœuds n'en font qu'un ?
+</p>
+
+<div class="modebar" id="modes"></div>
+
+<div class="wrap">
+  <div>
+    <div class="card" id="graph"></div>
+  </div>
+  <div>
+    <h2 style="margin-top:0">État</h2>
+    <div class="card" id="state"></div>
+    <h2>Lecture par vision</h2>
+    <div class="card" id="projection"></div>
+  </div>
+</div>
+
+<h2>Actions libres</h2>
+<div class="card">
+  <div class="row">
+    <span class="small muted">Assertion de merge :</span>
+    <select id="by"></select>
+    <span class="small">affirme que</span>
+    <select id="left"></select>
+    <span class="small">et</span>
+    <select id="right"></select>
+    <span class="small">ne font qu'un.</span>
+    <button class="act primary" id="propose">Proposer</button>
+    <button class="act" id="reset">Tout remettre à zéro</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <span class="small muted">Greffer un contre-argument sur :</span>
+    <select id="graftTarget"></select>
+    <button class="act" id="graft">Greffer</button>
+    <span class="small muted">(un lien est un nœud : on peut l'attaquer, et même le fusionner)</span>
+  </div>
+</div>
+
+<h2>Scénarios</h2>
+<div class="tabs" id="tabs"></div>
+<div class="card" id="scenario"></div>
+
+<script>
+/* ------------------------------------------------------------------ *
+ * Le module : la logique, sans DOM. C'est la partie récupérable.
+ *
+ * Un claim est un nœud. Un lien d'argumentation est aussi un claim
+ * (kind: 'link') : c'est l'invariant « un lien est un claim », et c'est
+ * ce qui permet de greffer un contre-argument sur une relation.
+ *
+ * Une assertion de merge porte un locuteur : « A affirme que a1 et b1
+ * ne font qu'un ». Les propriétaires des deux claims répondent ; rien
+ * n'est canonique, rien n'est global, et la transitivité n'est pas
+ * garantie.
+ * ------------------------------------------------------------------ */
+
+const VISIONS = [
+  { id: 'A', name: 'Aïcha' },
+  { id: 'B', name: 'Bruno' },
+  { id: 'C', name: 'Chloé' },
+];
+
+const CLAIMS = [
+  { id: 'a1', owner: 'A', kind: 'claim', question: 'L’école doit-elle financer ce voyage ?',
+    text: 'Une école publique ne doit pas financer un parc à thème privé.' },
+  { id: 'a2', owner: 'A', kind: 'claim', question: 'Le lieu est-il idéologiquement marqué ?',
+    text: 'Le Puy du Fou est un lieu idéologiquement marqué.' },
+  { id: 'b1', owner: 'B', kind: 'claim', question: 'L’école doit-elle financer ce voyage ?',
+    text: 'Une école peut financer une sortie culturelle, même dans un parc privé.' },
+  { id: 'b2', owner: 'B', kind: 'claim', question: 'Le lieu est-il idéologiquement marqué ?',
+    text: 'Le Puy du Fou est un parc de loisirs comme un autre.' },
+  { id: 'c1', owner: 'C', kind: 'claim', question: 'L’école doit-elle financer ce voyage ?',
+    text: 'Financer ce voyage, c’est financer un parc privé.' },
+  { id: 'r1', owner: 'A', kind: 'link', question: 'Ce lieu marqué entraîne-t-il l’interdiction ?',
+    text: '« Le lieu est marqué » entraîne « l’école ne doit pas financer ».', from: 'a2', to: 'a1' },
+  { id: 'r2', owner: 'B', kind: 'link', question: 'Un parc ordinaire entraîne-t-il la légitimité ?',
+    text: '« Parc comme un autre » entraîne « financer est légitime ».', from: 'b2', to: 'b1' },
+];
+
+const CLAIM = Object.fromEntries(CLAIMS.map(c => [c.id, c]));
+const ownerOf = id => CLAIM[id].owner;
+const claimText = id => CLAIM[id] ? CLAIM[id].text : id;
+const shortText = id => {
+  const t = claimText(id);
+  return t.length > 46 ? t.slice(0, 44) + '…' : t;
+};
+
+function init() {
+  return { reading: 'assertions', view: 'assertions', merges: [], grafts: [], nextId: 1, flash: null };
+}
+
+function reduce(state, action) {
+  switch (action.type) {
+    case 'reading':
+      return { ...state, reading: action.value, flash: null };
+    case 'propose': {
+      if (action.by === undefined || action.left === action.right) return state;
+      const dup = state.merges.some(m => m.by === action.by &&
+        ((m.left === action.left && m.right === action.right) || (m.left === action.right && m.right === action.left)));
+      if (dup) return { ...state, flash: 'merge-duplicate' };
+      const merge = { id: 'm' + state.nextId, by: action.by, left: action.left, right: action.right, responses: {} };
+      return { ...state, merges: [...state.merges, merge], nextId: state.nextId + 1, flash: merge.id };
+    }
+    case 'respond': {
+      const merges = state.merges.map(m => m.id === action.id
+        ? { ...m, responses: { ...m.responses, [action.by]: action.value } }
+        : m);
+      return { ...state, merges, flash: action.id };
+    }
+    case 'withdraw':
+      return { ...state, merges: state.merges.filter(m => m.id !== action.id), flash: null };
+    case 'graft': {
+      const g = { id: 'g' + state.nextId, by: action.by, target: action.target, targetKind: action.targetKind };
+      return { ...state, grafts: [...state.grafts, g], nextId: state.nextId + 1, flash: g.id };
+    }
+    case 'reset':
+      return init();
+    default:
+      return state;
+  }
+}
+
+/* Qui peut répondre à une assertion ? Les propriétaires des deux claims, sauf l'auteur. */
+function responders(merge) {
+  const owners = new Set([ownerOf(merge.left), ownerOf(merge.right)]);
+  owners.delete(merge.by);
+  return [...owners];
+}
+
+/* Statut d'une assertion du point de vue de l'assertion elle-même. */
+function mergeStatus(merge) {
+  const rs = Object.values(merge.responses);
+  if (rs.includes('refusé')) return 'refusé';
+  const need = responders(merge);
+  if (need.length && need.every(r => merge.responses[r] === 'accepté')) return 'accepté';
+  return 'proposé';
+}
+
+/* Vue de quelqu'un : accepte-t-il cette fusion ? Sa propre assertion compte,
+   plus celles qu'il a acceptées. Un refus l'emporte. */
+function acceptedBy(state, merge, viewer) {
+  if (merge.responses[viewer] === 'refusé') return false;
+  if (merge.by === viewer) return true;
+  return merge.responses[viewer] === 'accepté';
+}
+
+/* Mode (ii) : la plateforme croit l'assertion sur parole et fusionne partout. */
+function platformMerge(state, merge) {
+  return mergeStatus(merge) !== 'refusé';
+}
+
+/* Clusters vus par `viewer`, ou par la plateforme si viewer === null. */
+function clusters(state, viewer) {
+  const parent = {};
+  CLAIMS.forEach(c => { parent[c.id] = c.id; });
+  const find = x => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+  const union = (x, y) => { const rx = find(x), ry = find(y); if (rx !== ry) parent[ry] = rx; };
+  for (const m of state.merges) {
+    const ok = viewer === null ? platformMerge(state, m) : acceptedBy(state, m, viewer);
+    if (ok) union(m.left, m.right);
+  }
+  const groups = {};
+  CLAIMS.forEach(c => { const r = find(c.id); (groups[r] = groups[r] || []).push(c.id); });
+  return Object.values(groups).filter(g => g.length > 1);
+}
+
+/* Sur quoi deux visions se contredisent-elles ? Même question, claims distincts
+   que personne n'a fusionnés pour ce lecteur. */
+function disagreements(state, viewer) {
+  const merged = clusters(state, viewer);
+  const together = (x, y) => merged.some(g => g.includes(x) && g.includes(y));
+  const byQuestion = {};
+  CLAIMS.filter(c => c.kind === 'claim').forEach(c => {
+    (byQuestion[c.question] = byQuestion[c.question] || []).push(c);
+  });
+  const out = [];
+  for (const q of Object.keys(byQuestion)) {
+    const list = byQuestion[q];
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++)
+        if (!together(list[i].id, list[j].id)) out.push({ question: q, left: list[i].id, right: list[j].id });
+  }
+  return out;
+}
+
+/* Le décompte : qui affirme, qui refuse, qui n'a rien dit. Aucun verdict. */
+function tally(state) {
+  const pairs = {};
+  for (const m of state.merges) {
+    const key = [m.left, m.right].sort().join('|');
+    const t = pairs[key] = pairs[key] || { key, left: m.left, right: m.right, asserts: [], refuses: [], accepts: [], silent: [] };
+    t.asserts.push(m.by);
+    for (const [who, value] of Object.entries(m.responses)) {
+      (value === 'refusé' ? t.refuses : t.accepts).push(who);
+    }
+  }
+  for (const t of Object.values(pairs)) {
+    t.silent = VISIONS.map(v => v.id).filter(v => !t.asserts.includes(v) && !t.refuses.includes(v) && !t.accepts.includes(v));
+    t.contested = t.refuses.length > 0;
+  }
+  return Object.values(pairs);
+}
+
+const nameOf = id => (VISIONS.find(v => v.id === id) || { name: id }).name;
+const allNodeIds = () => CLAIMS.map(c => c.id);
+
+/* ------------------------------------------------------------------ *
+ * La page : une coquille mince. Elle lit l'état, elle le dessine, elle
+ * envoie des actions. Aucune règle métier ici.
+ * ------------------------------------------------------------------ */
+
+const READINGS = [
+  { id: 'side', label: '(i) côte à côte' },
+  { id: 'platform', label: '(ii) nœud commun' },
+  { id: 'assertions', label: '(iii) assertions personnelles' },
+];
+
+let state = init();
+
+function dispatch(action) {
+  state = reduce(state, action);
+  render();
+}
+
+function render() {
+  document.getElementById('modes').innerHTML = READINGS.map(r =>
+    `<button aria-pressed="${state.reading === r.id}" data-reading="${r.id}">${r.label}</button>`).join('');
+  document.querySelectorAll('[data-reading]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'reading', value: b.dataset.reading }));
+
+  renderGraph();
+  renderState();
+  renderProjection();
+  renderControls();
+  renderScenario();
+}
+
+/* --- le graphe ---------------------------------------------------- */
+
+function layout() {
+  const cols = VISIONS.map((v, i) => ({ id: v.id, x: 30 + i * 300 }));
+  const pos = {};
+  const perOwner = {};
+  CLAIMS.forEach(c => { (perOwner[c.owner] = perOwner[c.owner] || []).push(c); });
+  cols.forEach(col => {
+    (perOwner[col.id] || []).forEach((c, j) => {
+      const h = c.kind === 'link' ? 62 : 74;
+      pos[c.id] = { x: col.x, y: 40 + j * (h + 26), w: 250, h };
+    });
+    col.height = 40 + (perOwner[col.id] || []).length * 100;
+  });
+  return { cols, pos };
+}
+
+function renderGraph() {
+  const { cols, pos } = layout();
+  const width = 30 + 300 * (cols.length - 1) + 250 + 30;
+  const height = Math.max(360, Math.max(...cols.map(c => c.height)) + 20);
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Trois visions et leurs liens">`;
+
+  cols.forEach(col => {
+    svg += `<text x="${col.x}" y="22" font-size="13" font-weight="600">${nameOf(col.id)}</text>`;
+  });
+
+  /* liens internes (claim-relations), pour que (i) ne soit pas vide */
+  CLAIMS.filter(c => c.kind === 'link').forEach(l => {
+    const a = pos[l.from], b = pos[l.to];
+    if (a && b) {
+      svg += `<path class="graft" style="stroke:#9aa4b2" d="M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${(a.y + a.h + b.y) / 2} ${b.x + b.w / 2},${(a.y + a.h + b.y) / 2} ${b.x + b.w / 2},${b.y}"/>`;
+    }
+  });
+
+  /* assertions de merge */
+  if (state.reading !== 'side') {
+    state.merges.forEach(m => {
+      const a = pos[m.left], b = pos[m.right];
+      if (!a || !b) return;
+      let cls, label;
+      if (state.reading === 'platform') {
+        const refused = mergeStatus(m) === 'refusé';
+        cls = refused ? 'refused' : 'accepted';
+        label = refused ? `refusée par ${responders(m).map(nameOf).join(', ')}` : `${nameOf(m.by)} — la plateforme fusionne`;
+      } else {
+        cls = mergeStatus(m);
+        label = `${nameOf(m.by)} affirme${mergeStatus(m) === 'proposé' ? ' (en attente)' : ''}`;
+      }
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
+      const flip = x1 > x2;
+      const sx = flip ? a.x : x1, ex = flip ? b.x + b.w : x2;
+      const mx = (sx + ex) / 2;
+      svg += `<path class="edge ${cls}" d="M${sx},${y1} C${mx},${y1} ${mx},${y2} ${ex},${y2}"/>`;
+      svg += `<text class="edge-label" x="${mx}" y="${(y1 + y2) / 2 - 5}" text-anchor="middle" fill="#555">${label}</text>`;
+    });
+  }
+
+  /* greffes : un contre-argument sur un nœud ou sur un lien */
+  state.grafts.forEach((g, i) => {
+    const p = pos[g.target];
+    if (!p) return;
+    svg += `<path class="graft" d="M${p.x + p.w + 6},${p.y + p.h / 2} l18,-10"/>`;
+    svg += `<text x="${p.x + p.w + 26}" y="${p.y + p.h / 2 - 6}" font-size="10" fill="#7b3fb5">✕ ${nameOf(g.by)}</text>`;
+  });
+
+  /* nœuds */
+  CLAIMS.forEach(c => {
+    const p = pos[c.id];
+    const flash = state.flash === c.id ? ' flash' : '';
+    svg += `<g class="node ${c.kind === 'link' ? 'link' : ''}${flash}">`;
+    svg += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="8"/>`;
+    svg += `<text x="${p.x + 10}" y="${p.y + 16}" class="own">${c.id} · ${c.kind === 'link' ? 'lien' : 'claim'} · ${nameOf(c.owner)}</text>`;
+    wrap(shortText(c.id), 36).forEach((line, i) => {
+      svg += `<text x="${p.x + 10}" y="${p.y + 34 + i * 14}">${esc(line)}</text>`;
+    });
+    svg += `</g>`;
+  });
+
+  svg += `</svg>`;
+  document.getElementById('graph').innerHTML = svg;
+}
+
+function wrap(s, n) {
+  const words = s.split(' '), out = []; let line = '';
+  for (const w of words) {
+    if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w;
+  }
+  if (line.trim()) out.push(line.trim());
+  return out.slice(0, 3);
+}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/* --- l'état ------------------------------------------------------- */
+
+function renderState() {
+  const rows = state.merges.map(m => {
+    const st = mergeStatus(m);
+    const rs = responders(m);
+    return `<tr>
+      <td>${nameOf(m.by)} affirme<br><span class="small muted">${m.left} = ${m.right}</span></td>
+      <td><span class="pill ${st}">${st}</span></td>
+      <td class="small">${rs.map(r => `${nameOf(r)} : ${m.responses[r] || 'sans réponse'}`).join('<br>') || '<span class="muted">personne</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  const grafts = state.grafts.map(g =>
+    `<li class="small">${nameOf(g.by)} attaque <code>${g.target}</code> (${g.targetKind === 'link' ? 'un lien' : 'un nœud'})</li>`).join('');
+
+  const t = tally(state);
+  const tallyRows = t.map(x => `<tr>
+      <td class="small">${x.left} = ${x.right}</td>
+      <td class="small">${x.asserts.map(nameOf).join(', ') || '—'}</td>
+      <td class="small">${x.refuses.map(nameOf).join(', ') || '—'}</td>
+      <td class="small">${x.silent.map(nameOf).join(', ') || '—'}</td>
+    </tr>`).join('');
+
+  document.getElementById('state').innerHTML = `
+    <p class="small muted" style="margin:0 0 10px">Mode : <strong>${READINGS.find(r => r.id === state.reading).label}</strong></p>
+    <table>
+      <thead><tr><th>Assertion</th><th>Statut</th><th>Réponses</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="3" class="muted small">Aucune assertion de merge.</td></tr>'}</tbody>
+    </table>
+    ${grafts ? `<p class="small" style="margin:14px 0 4px"><strong>Greffes</strong></p><ul style="margin:0;padding-left:18px">${grafts}</ul>` : ''}
+    ${t.length ? `<p class="small" style="margin:14px 0 4px"><strong>Décompte</strong> — ce que la plateforme peut afficher sans trancher</p>
+      <table><thead><tr><th>Paire</th><th>Affirment</th><th>Refusent</th><th>Muets</th></tr></thead><tbody>${tallyRows}</tbody></table>` : ''}
+  `;
+}
+
+/* --- la lecture par vision ---------------------------------------- */
+
+function renderProjection() {
+  const blocks = VISIONS.map(v => {
+    const cl = clusters(state, v.id).map(g => g.join(' = ')).join('<br>') || '<span class="muted">aucune fusion</span>';
+    const dis = disagreements(state, v.id).slice(0, 3)
+      .map(d => `<li class="small">${d.left} vs ${d.right} — <span class="muted">${esc(d.question)}</span></li>`).join('');
+    return `<p class="small" style="margin:12px 0 2px"><strong>Vue de ${v.name}</strong></p>
+      <p class="small" style="margin:0">Fusions : ${cl}</p>
+      ${dis ? `<p class="small" style="margin:6px 0 0">Désaccords :</p><ul style="margin:2px 0 0;padding-left:18px">${dis}</ul>` : ''}`;
+  }).join('');
+
+  const plat = clusters(state, null).map(g => g.join(' = ')).join('<br>') || '<span class="muted">aucune</span>';
+  document.getElementById('projection').innerHTML = `
+    ${blocks}
+    <p class="small" style="margin:16px 0 2px"><strong>Vue « plateforme »</strong> <span class="muted">(seulement en mode ii)</span></p>
+    <p class="small" style="margin:0">${plat}</p>
+    <p class="small muted" style="margin:10px 0 0">À comparer : une même paire peut être fusionnée dans une vue et pas dans l'autre, sans que personne ait tort.</p>
+  `;
+}
+
+/* --- les contrôles ------------------------------------------------ */
+
+function renderControls() {
+  const by = document.getElementById('by');
+  const left = document.getElementById('left');
+  const right = document.getElementById('right');
+  if (!by.dataset.filled) {
+    by.innerHTML = VISIONS.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+    const opts = CLAIMS.map(c => `<option value="${c.id}">${c.id} · ${esc(shortText(c.id))}</option>`).join('');
+    left.innerHTML = opts; right.innerHTML = opts;
+    right.selectedIndex = 2;
+    left.dataset.filled = right.dataset.filled = by.dataset.filled = '1';
+  }
+  const gt = document.getElementById('graftTarget');
+  gt.innerHTML = CLAIMS.map(c => `<option value="${c.id}">${c.id} · ${c.kind === 'link' ? 'lien' : 'claim'}</option>`).join('');
+  gt.value = 'r1';
+
+  document.getElementById('propose').onclick = () => dispatch({
+    type: 'propose', by: by.value, left: left.value, right: right.value,
+  });
+  document.getElementById('graft').onclick = () => {
+    const id = document.getElementById('graftTarget').value;
+    dispatch({ type: 'graft', by: (VISIONS.find(v => v.id !== CLAIM[id].owner) || VISIONS[0]).id, target: id, targetKind: CLAIM[id].kind === 'link' ? 'link' : 'claim' });
+  };
+  document.getElementById('reset').onclick = () => dispatch({ type: 'reset' });
+}
+
+/* --- les scénarios ------------------------------------------------ */
+
+const SCENARIOS = [
+  {
+    id: 'refus',
+    label: 'Un merge refusé',
+    intro: 'Aïcha voit un même claim chez Bruno. Bruno n’est pas d’accord. À regarder : ce que chacun voit après le refus, et ce que le décompte affiche sans trancher.',
+    steps: [
+      { label: 'Aïcha affirme que a1 et b1 ne font qu’un', action: { type: 'propose', by: 'A', left: 'a1', right: 'b1' },
+        watch: 'Dans le mode (ii), la plateforme a déjà fusionné. Dans le mode (iii), la fusion attend une réponse.' },
+      { label: 'Passer en (ii) nœud commun', action: { type: 'reading', value: 'platform' },
+        watch: 'Bruno n’a rien accepté, et pourtant son nœud a disparu dans un nœud unique.' },
+      { label: 'Revenir en (iii), puis Bruno refuse', action: { type: 'reading', value: 'assertions' },
+        watch: 'Le refus doit ramener deux nœuds distincts dans la vue de Bruno, sans effacer l’assertion d’Aïcha.' },
+      { label: 'Bruno refuse la fusion', action: { type: 'respond', id: 'm1', by: 'B', value: 'refusé' },
+        watch: 'La vue d’Aïcha garde-t-elle la fusion ? C’est là que le modèle doit dire ce qu’il croit : une assertion compte pour son auteur.' },
+    ],
+  },
+  {
+    id: 'non-transitif',
+    label: 'Deux merges qui ne transitent pas',
+    intro: 'Aïcha fusionne a1 et b1 ; Bruno fusionne b1 et c1 ; Aïcha refuse de fusionner a1 et c1. La transitivité casse : c’est le cas qui fait tomber les clusters.',
+    steps: [
+      { label: 'Aïcha : a1 = b1', action: { type: 'propose', by: 'A', left: 'a1', right: 'b1' } },
+      { label: 'Bruno accepte', action: { type: 'respond', id: 'm1', by: 'B', value: 'accepté' } },
+      { label: 'Bruno : b1 = c1', action: { type: 'propose', by: 'B', left: 'b1', right: 'c1' } },
+      { label: 'Chloé accepte', action: { type: 'respond', id: 'm2', by: 'C', value: 'accepté' } },
+      { label: 'Bruno propose aussi a1 = c1', action: { type: 'propose', by: 'B', left: 'a1', right: 'c1' },
+        watch: 'Aïcha est propriétaire de a1, Chloé de c1 : les deux peuvent répondre.' },
+      { label: 'Aïcha refuse a1 = c1', action: { type: 'respond', id: 'm3', by: 'A', value: 'refusé' },
+        watch: 'Les deux fusions qu’elle a acceptées restent vraies, la troisième casse. Combien de clusters dans sa vue ? Un ou deux ?' },
+    ],
+  },
+  {
+    id: 'greffe',
+    label: 'Greffer sur un lien',
+    intro: 'Le désaccord ne porte pas sur les claims mais sur ce qui les relie : « le lieu est marqué » entraînerait-il « l’école ne doit pas financer » ? On attaque le lien r1.',
+    steps: [
+      { label: 'Bruno greffe un contre-argument sur le lien r1', action: { type: 'graft', by: 'B', target: 'r1', targetKind: 'link' },
+        watch: 'Le lien est un nœud : il apparaît en pointillés, et il est attaquable comme un claim. C’est l’argument décisif pour AIF.' },
+      { label: 'Aïcha fusionne le lien r1 avec le lien r2', action: { type: 'propose', by: 'A', left: 'r1', right: 'r2' },
+        watch: 'Fusionner deux liens, est-ce que ça veut dire quelque chose ? Si oui, le modèle doit le permettre ; si non, il faut une règle qui l’interdit.' },
+    ],
+  },
+];
+
+let scenario = null;
+let stepIndex = 0;
+
+function renderScenario() {
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = SCENARIOS.map(s =>
+    `<button aria-selected="${scenario && scenario.id === s.id}" data-scenario="${s.id}">${esc(s.label)}</button>`).join('');
+  tabs.querySelectorAll('[data-scenario]').forEach(b => b.onclick = () => {
+    scenario = SCENARIOS.find(s => s.id === b.dataset.scenario);
+    stepIndex = 0;
+    state = init();
+    render();
+  });
+
+  if (!scenario) {
+    document.getElementById('scenario').innerHTML =
+      '<p class="small muted" style="margin:0">Choisis un scénario. Chaque étape est un vrai bouton : il modifie l’état à gauche.</p>';
+    return;
+  }
+
+  const steps = scenario.steps.map((s, i) => {
+    const done = i < stepIndex;
+    const isNext = i === stepIndex;
+    const btn = isNext
+      ? `<button class="act primary" data-step="${i}">${esc(s.label)}</button>`
+      : `<span class="small ${done ? 'muted' : ''}">${esc(s.label)}</span>`;
+    return `<div class="step ${done ? 'done' : ''}">
+      <span class="n">${i + 1}</span>
+      <div class="txt">${btn}${s.watch ? `<div class="small muted" style="margin-top:4px">${esc(s.watch)}</div>` : ''}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('scenario').innerHTML = `
+    <p class="small" style="margin:0 0 10px">${esc(scenario.intro)}</p>
+    <div class="steps">${steps}</div>`;
+
+  document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.step);
+    dispatch(scenario.steps[i].action);
+    stepIndex = i + 1;
+    renderScenario();
+  });
+}
+
+render();
+</script>
+</html>
