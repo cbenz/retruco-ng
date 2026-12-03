@@ -24,8 +24,14 @@ export const STANCE_LABELS = {
 
 /** Screen wording of each statement kind. */
 export const STATEMENT_LABELS = {
-  proposition: 'affirmation',
+  proposition: 'phrase',
   question: 'question',
+};
+
+/** Who writes: a locutor is a node of the model, and every node has one. */
+export const LOCUTORS = {
+  moi: { id: 'moi', name: 'Moi' },
+  bruno: { id: 'bruno', name: 'Bruno' },
 };
 
 const frenchDate = new Intl.DateTimeFormat('fr-FR', {
@@ -63,6 +69,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'question',
+      author: 'moi',
       date: '2026-09-10',
       text: 'Le Puy du Fou est-il idéologiquement marqué ?',
     },
@@ -71,6 +78,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
+      author: 'moi',
       date: '2026-09-12',
       text: "Le Puy du Fou met en scène l'histoire de Vendée du point de vue des insurgés.",
     },
@@ -79,6 +87,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
+      author: 'moi',
       date: '2026-09-12',
       text: "Autrement dit : ce parc raconte la Révolution comme une résistance qui avait raison d'être.",
     },
@@ -87,6 +96,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
+      author: 'bruno',
       date: '2026-09-18',
       text: "Il accueille plus d'un million et demi de visiteurs par an, dont beaucoup de scolaires.",
     },
@@ -95,6 +105,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
+      author: 'moi',
       date: '2026-09-19',
       text: "L'endroit porte donc une lecture politique de l'histoire de France.",
     },
@@ -103,6 +114,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
+      author: 'moi',
       date: '2026-10-02',
       text: "Un parc d'attractions n'est pas un manuel : raconter un camp n'est pas le défendre.",
     },
@@ -204,6 +216,16 @@ class Graph {
     }
     const relation = this.relation(id);
     if (relation) Object.assign(relation, patch);
+  }
+
+  /** What the screen shows about positions: how many, and is it contested. */
+  positionsOn(nodeId) {
+    const list = this.stancesOn(nodeId);
+    return {
+      count: list.length,
+      contested: list.some((stance) => stance.kind === 'disagree'),
+      held: list.some((stance) => stance.kind === 'agree'),
+    };
   }
 
   move(nodes) {

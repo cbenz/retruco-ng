@@ -9,6 +9,7 @@
     TODAY,
     STATEMENT_LABELS,
     STANCE_LABELS,
+    LOCUTORS,
   } from './lib/model.svelte.js';
   import StatementNode from './lib/StatementNode.svelte';
   import RelationNode from './lib/RelationNode.svelte';
@@ -57,7 +58,10 @@
           id: statement.id,
           text: statement.text,
           kindLabel: STATEMENT_LABELS[statement.kind],
+          author: statement.author,
+          authorLabel: LOCUTORS[statement.author]?.name ?? 'Inconnu',
           dateLabel: formatDate(statement.date),
+          positions: graph.positionsOn(statement.id),
           muted: statement.space !== 'moi',
           stances: graph.stancesOn(statement.id).map((stance) => ({
             id: stance.id,

@@ -15,33 +15,32 @@
   <Handle type="target" position={Position.Top} id="top" style={hidden} tabindex={-1} />
   <Handle type="target" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
+  <header class="head">
+    <span class="type">{data.kindLabel}</span>
+    <span class="author by-{data.author}">
+      <span class="who-dot"></span>{data.authorLabel}
+    </span>
+  </header>
+
   <p class="text">{data.text}</p>
 
-  <p class="meta">
-    <span>{data.kindLabel}</span>
-    <span class="dot">·</span>
+  <footer class="meta">
     <span>{data.dateLabel}</span>
-  </p>
-
-  {#if data.stances.length > 0}
-    <ul class="stances">
-      {#each data.stances as stance (stance.id)}
-        <li>
-          <button
-            class={['stance', stance.kind]}
-            title="Voir les positions sur cette phrase"
-            onclick={(event) => {
-              event.stopPropagation();
-              graph.listing = data.id;
-            }}
-            onpointerdown={(event) => event.stopPropagation()}
-          >
-            {stance.locutor} · {stance.sense}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
+    {#if data.positions.count > 0}
+      <button
+        class={['positions', data.positions.contested && 'is-contested']}
+        title="Voir les positions sur cette phrase"
+        onclick={(event) => {
+          event.stopPropagation();
+          graph.listing = data.id;
+        }}
+        onpointerdown={(event) => event.stopPropagation()}
+      >
+        {data.positions.count}
+        {data.positions.count > 1 ? 'positions' : 'position'}
+      </button>
+    {/if}
+  </footer>
 </div>
 
 <style>
@@ -78,10 +77,50 @@
     line-height: 1.42;
   }
 
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e6e1d6;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .type {
+    color: #9a9182;
+  }
+
+  .author {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    font-size: 11px;
+    color: #5d564a;
+  }
+
+  .who-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7d8a6b;
+  }
+
+  .author.by-bruno .who-dot {
+    background: #b07a5c;
+  }
+
   .meta {
     margin: 10px 0 0;
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
     font-family: ui-sans-serif, system-ui, sans-serif;
     font-size: 10.5px;
     letter-spacing: 0.06em;
@@ -89,52 +128,29 @@
     color: #8a8172;
   }
 
-  .dot {
-    opacity: 0.6;
-  }
-
-  .stances {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin: 9px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .stance {
-    padding: 2px 8px;
+  .positions {
+    margin-left: auto;
+    padding: 1px 7px;
     border: 1px solid #cdc6b8;
     border-radius: 999px;
     background: #f4f1ea;
     color: #5d564a;
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size: 11px;
-    line-height: 1.5;
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: none;
     cursor: pointer;
   }
 
-  .stance:hover {
+  .positions:hover {
     border-color: #a89e8b;
     color: #26221c;
   }
 
-  .stance.agree {
-    background: #e8efe3;
-    border-color: #b8c9ac;
-    color: #3d5530;
-  }
-
-  .stance.disagree {
+  .positions.is-contested {
     background: #f6e6e2;
     border-color: #d9b7ae;
     color: #7a3a2c;
-  }
-
-  .stance.examine {
-    background: #f2efe4;
-    border-color: #d3cab4;
-    color: #6b6047;
   }
 
   /* A node from another space reads muted: grey text, dotted outline, pale fill. */

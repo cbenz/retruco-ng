@@ -17,14 +17,16 @@
   <Handle type="target" position={Position.Top} id="top" style={hidden} tabindex={-1} />
   <Handle type="target" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
+  <span class="type">Lien</span>
   <span class="label">{data.label}</span>
 </div>
 
 <style>
   .pill {
     display: inline-flex;
-    align-items: center;
-    padding: 5px 13px;
+    align-items: baseline;
+    gap: 7px;
+    padding: 4px 13px 5px;
     border: 1px solid #c4bcac;
     border-radius: 999px;
     background: #f1ede3;
@@ -35,6 +37,13 @@
     white-space: nowrap;
     box-shadow: 0 1px 2px rgb(40 34 24 / 6%);
     cursor: pointer;
+  }
+
+  .type {
+    font-size: 9px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #a89e8b;
   }
 
   .pill.inference {
