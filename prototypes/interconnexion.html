@@ -190,9 +190,9 @@
  * Ce qui a changé depuis le prototype précédent :
  *   - un nœud est une phrase, une relation ou un locutor ;
  *   - une relation n'a pas de texte : type, arité, membres ordonnés
- *     (des NodeRefs). same-as (2), contradiction (2), consequence
- *     (n prémisses + conclusion), undercut (2 : objection, cible),
- *     answers (2 : réponse, question) ;
+ *     (des NodeRefs) : same-as (2), contradicts (2), inference
+ *     (n prémisses + conclusion, attributs scheme et defeasible),
+ *     undercut (2 : objection, cible), answers (2 : réponse, question) ;
  *   - un rattachement n'est pas un objet : c'est une stance agree sur
  *     une relation same-as, et un refus est une stance disagree sur
  *     cette même relation ;
@@ -209,11 +209,12 @@ const STANCE_KINDS = ['agree', 'disagree', 'examine'];
 const STANCE_FR = { agree: 'pour', disagree: 'contre', examine: 'à examiner' };
 const STANCE_SHORT = { agree: 'pour', disagree: 'contre', examine: 'examiner' };
 const RELATION_TYPES = {
-  'same-as':     { label: 'same-as', arity: 2 },
-  contradiction: { label: 'contradiction', arity: 2 },
-  consequence:   { label: 'conséquence', arity: 'n+1', conclusionLast: true },
-  undercut:      { label: 'undercut', arity: 2, attack: true },
-  answers:       { label: 'answers', arity: 2, brackets: true },
+  'same-as':    { label: 'same-as', arity: 2 },
+  contradicts:  { label: 'contradicts', arity: 2 },
+  inference:    { label: 'inference', arity: 'n+1', conclusionLast: true,
+                  attributes: ['scheme', 'defeasible'] },
+  undercut:     { label: 'undercut', arity: 2, attack: true },
+  answers:      { label: 'answers', arity: 2, brackets: true },
 };
 
 /* --- NodeRefs ------------------------------------------------------ */
@@ -283,7 +284,8 @@ function seed() {
         text: 'Le Puy du Fou assume une lecture de l’histoire ; ce n’est pas un lieu militant.' },
       { id: 'N_me_a3', space: 'SP_me', type: 'relation', relationType: 'answers', date: '2026-09-20',
         members: [ref('SP_me', 'N_me_m3'), ref('SP_me', 'N_me_q3')] },
-      { id: 'N_me_r1', space: 'SP_me', type: 'relation', relationType: 'consequence', date: '2026-10-02',
+      { id: 'N_me_r1', space: 'SP_me', type: 'relation', relationType: 'inference', date: '2026-10-02',
+        scheme: 'argument par les conséquences', defeasible: true,
         members: [ref('SP_me', 'N_me_m1'), ref('SP_me', 'N_me_m2')] },
 
       /* son espace : mêmes gestes, ses nœuds à lui */
@@ -305,7 +307,8 @@ function seed() {
         text: 'Visiter un lieu, c’est le découvrir, pas y adhérer.' },
       { id: 'N_b_a3', space: 'SP_bruno', type: 'relation', relationType: 'answers', date: '2026-10-03',
         members: [ref('SP_bruno', 'N_b_b3'), ref('SP_bruno', 'N_b_q3')] },
-      { id: 'N_b_r2', space: 'SP_bruno', type: 'relation', relationType: 'consequence', date: '2026-10-03',
+      { id: 'N_b_r2', space: 'SP_bruno', type: 'relation', relationType: 'inference', date: '2026-10-03',
+        scheme: 'raisonnement pratique', defeasible: true,
         members: [ref('SP_bruno', 'N_b_b1'), ref('SP_bruno', 'N_b_b3'), ref('SP_bruno', 'N_b_b2')] },
     ],
     stances: [
@@ -382,13 +385,13 @@ const isRelation = node => node.type === 'relation';
 function relationPhrase(state, node) {
   const members = node.members.map(r => nodeByRef(state, r)).filter(Boolean);
   const words = members.map(m => m.text ? '« ' + short(m.text, 34) + ' »' : 'une relation');
-  if (node.relationType === 'consequence') {
+  if (node.relationType === 'inference') {
     const conclusion = words[words.length - 1];
     const premises = words.slice(0, -1).join(' et ');
     return premises ? premises + ' donc ' + conclusion : conclusion;
   }
   if (node.relationType === 'same-as') return words.join(' = ');
-  if (node.relationType === 'contradiction') return words.join(' contredit ');
+  if (node.relationType === 'contradicts') return words.join(' contredit ');
   if (node.relationType === 'answers') return words[0] + ' répond à ' + words[1];
   if (node.relationType === 'undercut') return words[0] + ' attaque le pas ' + words[1];
   return words.join(' — ');
@@ -816,7 +819,7 @@ function drawSpace(spaceId) {
     relation.members.forEach((member, index) => {
       const mp = member.space === relation.space ? pos[member.id] : null;
       if (!mp) return;
-      const isConclusion = relation.relationType === 'consequence' && index === relation.members.length - 1;
+      const isConclusion = relation.relationType === 'inference' && index === relation.members.length - 1;
       const x1 = mp.x + mp.w, y1 = mp.y + mp.h / 2;
       const x2 = rp.x, y2 = rp.y + rp.h / 2;
       parts.push(`<path class="edge rel" d="M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}"${isConclusion ? ` marker-end="url(#${arrowId})"` : ''}/>`);
@@ -1156,6 +1159,10 @@ function renderDetail() {
       ${node.type === 'locutor' ? `<div><b>locutor</b><span>${esc(node.kind)}${node.note ? ' · ' + esc(node.note) : ''}</span></div>` : ''}
       ${node.text ? `<div><b>texte</b><span>${esc(node.text)}</span></div>` : ''}
       ${members.length ? `<div><b>membres</b><span>${members.map(m => `<code>${esc(refKey(m))}</code>`).join(' ')}</span></div>` : ''}
+      ${(relationInfo(node).attributes || []).some(a => node[a] !== undefined)
+        ? `<div><b>attributs</b><span>${(relationInfo(node).attributes || [])
+            .filter(a => node[a] !== undefined)
+            .map(a => `<code>${esc(a)}</code> ${esc(String(node[a]))}`).join(' · ')}</span></div>` : ''}
     </div>
     ${stances.length ? `<p class="small" style="margin:10px 0 4px"><strong>Stances reçues</strong></p>
       <table><tbody>${stances.map(s => `<tr><td class="small">${esc(nameOfRef(state, s.locutor))}</td>
