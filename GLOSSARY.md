@@ -1,62 +1,73 @@
 # Retruco
 
-Un fil contesté se lit comme un graphe d'affirmations reliées par des arguments, et chaque personne
-tient le sien, superposable à celui des autres. Ce glossaire fixe le vocabulaire du produit et du
-code ; la conception, elle, est dans `docs/idea.md`.
+A contested thread read as a graph of statements held by locutors and linked by relations, where
+each person keeps their own space and where spaces are connected only by personal assertions.
+Design rationale lives in `docs/idea.md` (French).
 
-## Porteurs et vues
+## Nodes
 
-**Espace** :
-La frontière de stockage et de droits de lecture d'un porteur : ses affirmations, ses assertions,
-ses réglages.
-_Éviter_ : tenant, compte, espace utilisateur, profil
+Everything the graph is made of is a **node**. There are four kinds and no others.
 
-**Vision** :
-Le porteur sémantique des positions dans un espace : une personne, un penseur, une école, un groupe.
-Un espace héberge une vision ; la vision est ce qu'on compare, l'espace est ce qui isole.
-_Éviter_ : carte, couche, graphe personnel
+**Node**:
+Anything the graph can hold, target, or reference: a statement, a relation, a locutor, a stance.
+_Avoid_: entity, object, element
 
-**Couche** :
-Une vue faite de plusieurs visions, avec un droit de lecture. Une couche est une projection, pas un
-filtre : deux visions n'ont pas la même topologie.
-_Éviter_ : espace, calque, groupe
+**NodeRef**:
+A reference from one node to another node, by id. It may point at a node living in another space,
+which is what makes spaces comparable at all.
+_Avoid_: link, pointer, edge, foreign key
 
-## Le graphe
+**Statement**:
+A node that carries a text: a proposition, or a question. It never carries structure.
+_Avoid_: claim, assertion, proposition-as-node
 
-**Claim** :
-Une proposition atomique qui répond à une question. Elle existe une fois, chaque vision en porte sa
-formulation.
-_Éviter_ : affirmation (trop proche de l'assertion de merge), proposition, item
+**Relation**:
+A node that carries structure and no text: a type, an ordered list of members (NodeRefs), and the
+semantics its type gives those members. Arity belongs to the type, not to the node.
+_Avoid_: link, edge, connection, arc
 
-**Lien** :
-Un claim d'un genre particulier : il affirme qu'une relation tient entre deux claims. Parce que c'est
-un claim, un lien s'attaque et se fusionne comme un claim.
-_Éviter_ : arête, edge, relation (seul)
+**Locutor**:
+A node standing for who speaks: `user` or `external`, with catalogue metadata (Wikidata, Wikipedia).
+A node may exist without one; an unattributed node is a node whose locutor is unknown or ignored.
+_Avoid_: author, source, speaker, actor
 
-**Stance** :
-La position d'une vision sur un claim : pour, contre, ou à examiner, avec son intensité, sa date et sa
-source. C'est ce dont une vision est faite.
-_Éviter_ : vote, accord, note, score
+**Stance**:
+A node where a locutor takes a position on a target node (statement, relation, locutor, or another
+stance). It carries a kind, a date and a source, and it is never rewritten: revising means adding a
+stance.
+_Avoid_: vote, agreement, rating, position
 
-**Greffe** :
-Un claim qui attaque un autre claim, y compris un lien. La greffe est le geste qui remplace le vote
-négatif : on ne dit pas « moins un », on ajoute une objection.
-_Éviter_ : commentaire, réponse, contre-vote
+## Positions
 
-## La connexion entre visions
+**Stance kind**:
+`agree`, `disagree`, `examine` bear on the content of the target. `critical` bears on the validity
+of a relation. `fallacy` bears on the form of the target. Mixing content and form judgements is what
+makes a thread look like a fight when it is only two answers to two different questions.
 
-**Assertion de merge** :
-L'affirmation, par une vision, que deux claims n'en font qu'un. Elle est orientée, datée, révocable,
-et les autres visions peuvent la refuser ; aucune autorité ne la tranche.
-_Éviter_ : fusion (comme si elle était un fait), équivalence, déduplication, doublon
+**Rattachement / identity**:
+The relation type asserting that two nodes are one. It is a relation like any other, so it is dated,
+targetable and contestable through stances. The merge is its effect, computed for a reader, never a
+stored object.
+_Avoid_: merge as an entity, deduplication, equivalence (a different type), binding
 
-**Re-merge** :
-L'acte de réaffirmer un merge après que l'un des deux côtés a reçu de nouveaux claims. Un merge est
-une photo, pas une union vivante : ce qui s'ajoute ensuite ne traverse pas la couture.
-_Éviter_ : synchronisation, propagation
+**Cluster**:
+The set of nodes a reader sees as one, computed at read time from the identity relations that reader
+accepts. Never stored, never canonical.
+_Avoid_: merged node, canonical node, union
 
-**Couture** :
-L'endroit du code où le modèle interne rencontre un format d'échange (AIF/xAIF, Argdown, DOT). Le
-modèle interne ne dépend d'aucun de ces formats ; chacun s'y branche par une couture.
-_Éviter_ : adaptateur (quand on parle du point de conception), sérialisation (quand on parle de la
-frontière)
+## Spaces
+
+**Space**:
+A boundary of storage and reading rights. It is not a signature: statements by Zemmour or Montaigne
+can live in my space without me becoming their locutor.
+_Avoid_: vision, account, tenant, workspace, layer
+
+**Layer**:
+A dated snapshot of an interconnection: the set of nodes a space exposes at that date and the nodes
+it fetches from others. It has a date, not a locutor.
+_Avoid_: view, filter, projection (those are computed), permission set
+
+**Interconnection**:
+The computed state where two spaces see each other's nodes through NodeRefs and identity relations.
+Nodes coming from another space are shown muted, outside the reader's own space.
+_Avoid_: sync, federation, merge
