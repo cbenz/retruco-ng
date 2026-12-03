@@ -1,0 +1,264 @@
+<script>
+  import { Background, Panel, SvelteFlow } from '@xyflow/svelte';
+  import {
+    graph,
+    formatDate,
+    dayNumber,
+    dateFromDayNumber,
+    EARLIEST,
+    TODAY,
+    STATEMENT_LABELS,
+    STANCE_LABELS,
+  } from './lib/model.svelte.js';
+  import StatementNode from './lib/StatementNode.svelte';
+  import RelationNode from './lib/RelationNode.svelte';
+  import NodeEditor from './lib/NodeEditor.svelte';
+  import StanceList from './lib/StanceList.svelte';
+  import Recadrer from './lib/Recadrer.svelte';
+
+  const nodeTypes = { statement: StatementNode, relation: RelationNode };
+
+  /**
+   * Hand-laid ports: which side of a relation reaches which side of a member.
+   * A relation node is a node, so it has no inherent direction on screen.
+   */
+  const PORTS = {
+    'r-same': [
+      { source: 'left', target: 'right' },
+      { source: 'right', target: 'left' },
+    ],
+    'r-inf': [
+      { source: 'top', target: 'bottom' },
+      { source: 'left', target: 'right' },
+      { source: 'right', target: 'left' },
+    ],
+    'r-und': [
+      { source: 'left', target: 'right' },
+      { source: 'top', target: 'bottom' },
+    ],
+  };
+
+  let readingDay = $derived(dayNumber(graph.readingDate));
+
+  let nodes = $derived.by(() => {
+    const list = [];
+
+    for (const statement of graph.statements) {
+      list.push({
+        id: statement.id,
+        type: 'statement',
+        position: { ...graph.positions[statement.id] },
+        hidden: !graph.isRead(statement),
+        data: {
+          id: statement.id,
+          text: statement.text,
+          kindLabel: STATEMENT_LABELS[statement.kind],
+          dateLabel: formatDate(statement.date),
+          muted: statement.space !== 'moi',
+          stances: graph.stancesOn(statement.id).map((stance) => ({
+            id: stance.id,
+            locutor: stance.locutor,
+            kind: stance.kind,
+            sense: STANCE_LABELS[stance.kind],
+          })),
+        },
+      });
+    }
+
+    for (const relation of graph.relations) {
+      list.push({
+        id: relation.id,
+        type: 'relation',
+        position: { ...graph.positions[relation.id] },
+        hidden: !graph.isRead(relation),
+        data: {
+          relation: relation.relation,
+          label: graph.label(relation),
+          muted: relation.space !== 'moi',
+        },
+      });
+    }
+
+    return list;
+  });
+
+  let edges = $derived.by(() => {
+    const list = [];
+
+    for (const relation of graph.relations) {
+      if (!graph.isRead(relation)) continue;
+
+      const ports = PORTS[relation.id] ?? [];
+
+      relation.members.forEach((memberId, index) => {
+        const member = graph.node(memberId);
+        if (!member || !graph.isRead(member)) return;
+
+        const port = ports[index] ?? { source: 'right', target: 'left' };
+
+        list.push({
+          id: `${relation.id}-${memberId}`,
+          source: relation.id,
+          target: memberId,
+          sourceHandle: port.source,
+          targetHandle: port.target,
+          type: 'default',
+        });
+      });
+    }
+
+    return list;
+  });
+
+  let editing = $derived.by(() => {
+    const node = graph.editing ? graph.node(graph.editing) : null;
+    if (!node || !graph.isRead(node)) return null;
+    if (node.type === 'statement') {
+      return { id: node.id, type: 'statement', text: node.text, kind: node.kind, date: node.date };
+    }
+    return { id: node.id, type: 'relation', label: graph.label(node), date: node.date };
+  });
+
+  let listing = $derived.by(() => {
+    const node = graph.listing ? graph.statement(graph.listing) : null;
+    if (!node || !graph.isRead(node)) return null;
+    return {
+      node,
+      stances: graph.stancesOn(node.id).map((stance) => ({
+        id: stance.id,
+        locutor: stance.locutor,
+        kind: stance.kind,
+        sense: STANCE_LABELS[stance.kind],
+        dateLabel: formatDate(stance.date),
+      })),
+    };
+  });
+</script>
+
+<div class="app">
+  <header>
+    <p class="space">Mon espace</p>
+
+    <label class="reading">
+      <span class="caption">Lu au</span>
+      <span class="day">{formatDate(graph.readingDate)}</span>
+      <input
+        type="range"
+        min={dayNumber(EARLIEST)}
+        max={dayNumber(TODAY)}
+        value={readingDay}
+        oninput={(event) => {
+          graph.readingDate = dateFromDayNumber(Number(event.currentTarget.value));
+        }}
+      />
+    </label>
+  </header>
+
+  <main>
+    <SvelteFlow
+      {nodes}
+      {edges}
+      {nodeTypes}
+      fitView
+      fitViewOptions={{ padding: '8%' }}
+      minZoom={0.2}
+      maxZoom={1.8}
+      nodesConnectable={false}
+      deleteKey={null}
+      onnodeclick={({ node }) => {
+        graph.editing = node.id;
+      }}
+      onnodedragstop={({ nodes: dragged }) => graph.move(dragged)}
+    >
+      <Background gap={26} size={1} patternColor="#ddd8cd" />
+      <Panel position="top-right">
+        <Recadrer />
+      </Panel>
+    </SvelteFlow>
+  </main>
+</div>
+
+{#if editing}
+  <NodeEditor
+    node={editing}
+    oncommit={(patch) => graph.update(editing.id, patch)}
+    onclose={() => {
+      graph.editing = null;
+    }}
+  />
+{/if}
+
+{#if listing}
+  <StanceList
+    node={listing.node}
+    stances={listing.stances}
+    onclose={() => {
+      graph.listing = null;
+    }}
+  />
+{/if}
+
+<style>
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 22px;
+    border-bottom: 1px solid #e3ded3;
+    background: #faf8f3;
+  }
+
+  .space {
+    margin: 0;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    font-size: 16px;
+    letter-spacing: 0.01em;
+    color: #26221c;
+  }
+
+  .reading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .caption {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8a8172;
+  }
+
+  .day {
+    min-width: 128px;
+    font-size: 12.5px;
+    color: #26221c;
+  }
+
+  input[type='range'] {
+    width: 180px;
+    accent-color: #7d7462;
+  }
+
+  main {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  main :global(.svelte-flow) {
+    --xy-background-color: #f6f4ef;
+    --xy-edge-stroke: #b3aa99;
+    --xy-edge-stroke-width: 1.4;
+    --xy-edge-stroke-selected: #8a8172;
+  }
+</style>

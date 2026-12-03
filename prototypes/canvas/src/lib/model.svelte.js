@@ -1,0 +1,204 @@
+/**
+ * Demo data for one space, shaped after GLOSSARY.md.
+ *
+ * Statements, relations and locutors are nodes of the model. A stance is a node
+ * too, but the screen draws it as a badge on the statement it targets: the
+ * stances live in their own list here instead of in the node list, and
+ * `App.svelte` folds them into the badge rows.
+ */
+
+/** Screen wording of each relation type. No type name is ever shown. */
+export const RELATION_LABELS = {
+  inference: 'donc',
+  'same-as': 'la même chose, dit autrement',
+  undercut: 'attaque le passage',
+  answers: 'répond à',
+};
+
+/** Screen wording of each stance kind. */
+export const STANCE_LABELS = {
+  agree: 'pour',
+  disagree: 'contre',
+  examine: 'à examiner',
+};
+
+/** Screen wording of each statement kind. */
+export const STATEMENT_LABELS = {
+  proposition: 'affirmation',
+  question: 'question',
+};
+
+const frenchDate = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+export const TODAY = '2026-12-31';
+export const EARLIEST = '2026-09-01';
+
+export function dayNumber(isoDate) {
+  return Date.UTC(
+    Number(isoDate.slice(0, 4)),
+    Number(isoDate.slice(5, 7)) - 1,
+    Number(isoDate.slice(8, 10)),
+  ) / 86_400_000;
+}
+
+export function dateFromDayNumber(day) {
+  return new Date(day * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function formatDate(isoDate) {
+  return frenchDate.format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+class Graph {
+  /** The reading date: no node is read before its own date. */
+  readingDate = $state(TODAY);
+
+  statements = $state([
+    {
+      id: 'q1',
+      type: 'statement',
+      space: 'moi',
+      kind: 'question',
+      date: '2026-09-10',
+      text: 'Le Puy du Fou est-il idéologiquement marqué ?',
+    },
+    {
+      id: 's1',
+      type: 'statement',
+      space: 'moi',
+      kind: 'proposition',
+      date: '2026-09-12',
+      text: "Le Puy du Fou met en scène l'histoire de Vendée du point de vue des insurgés.",
+    },
+    {
+      id: 's3',
+      type: 'statement',
+      space: 'moi',
+      kind: 'proposition',
+      date: '2026-09-12',
+      text: "Autrement dit : ce parc raconte la Révolution comme une résistance qui avait raison d'être.",
+    },
+    {
+      id: 's2',
+      type: 'statement',
+      space: 'moi',
+      kind: 'proposition',
+      date: '2026-09-18',
+      text: "Il accueille plus d'un million et demi de visiteurs par an, dont beaucoup de scolaires.",
+    },
+    {
+      id: 's4',
+      type: 'statement',
+      space: 'moi',
+      kind: 'proposition',
+      date: '2026-09-19',
+      text: "L'endroit porte donc une lecture politique de l'histoire de France.",
+    },
+    {
+      id: 'o1',
+      type: 'statement',
+      space: 'moi',
+      kind: 'proposition',
+      date: '2026-10-02',
+      text: "Un parc d'attractions n'est pas un manuel : raconter un camp n'est pas le défendre.",
+    },
+  ]);
+
+  /** Relations are nodes: a type, an ordered list of members, a date. */
+  relations = $state([
+    {
+      id: 'r-same',
+      type: 'relation',
+      space: 'moi',
+      relation: 'same-as',
+      date: '2026-09-12',
+      members: ['s1', 's3'],
+    },
+    {
+      id: 'r-inf',
+      type: 'relation',
+      space: 'moi',
+      relation: 'inference',
+      date: '2026-09-19',
+      // premises, then the conclusion
+      members: ['s1', 's2', 's4'],
+    },
+    {
+      id: 'r-und',
+      type: 'relation',
+      space: 'moi',
+      relation: 'undercut',
+      date: '2026-10-02',
+      // an objection, then the relation it attacks
+      members: ['o1', 'r-inf'],
+    },
+  ]);
+
+  stances = $state([
+    { id: 'p1', target: 's4', locutor: 'moi', kind: 'agree', date: '2026-09-20' },
+    { id: 'p2', target: 's4', locutor: 'bruno', kind: 'disagree', date: '2026-09-22' },
+    { id: 'p3', target: 'o1', locutor: 'moi', kind: 'examine', date: '2026-10-04' },
+  ]);
+
+  /** Hand-placed layout; dragging a node writes back here. */
+  positions = $state({
+    q1: { x: 0, y: 0 },
+    s1: { x: 0, y: 180 },
+    'r-same': { x: 390, y: 215 },
+    s3: { x: 780, y: 170 },
+    s2: { x: 0, y: 455 },
+    'r-inf': { x: 390, y: 480 },
+    s4: { x: 780, y: 445 },
+    o1: { x: 0, y: 730 },
+    'r-und': { x: 420, y: 760 },
+  });
+
+  /** Node id whose editor is open, if any. */
+  editing = $state(null);
+  /** Statement id whose stance list is open, if any. */
+  listing = $state(null);
+
+  isRead(node) {
+    return dayNumber(node.date) <= dayNumber(this.readingDate);
+  }
+
+  statement(id) {
+    return this.statements.find((s) => s.id === id);
+  }
+
+  relation(id) {
+    return this.relations.find((r) => r.id === id);
+  }
+
+  node(id) {
+    return this.statement(id) ?? this.relation(id);
+  }
+
+  label(relation) {
+    return relation.label ?? RELATION_LABELS[relation.relation] ?? '';
+  }
+
+  stancesOn(nodeId) {
+    return this.stances.filter((stance) => stance.target === nodeId && this.isRead(stance));
+  }
+
+  update(id, patch) {
+    const statement = this.statement(id);
+    if (statement) {
+      Object.assign(statement, patch);
+      return;
+    }
+    const relation = this.relation(id);
+    if (relation) Object.assign(relation, patch);
+  }
+
+  move(nodes) {
+    for (const node of nodes) this.positions[node.id] = { ...node.position };
+  }
+}
+
+export const graph = new Graph();

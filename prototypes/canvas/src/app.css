@@ -1,0 +1,27 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #f6f4ef;
+  color: #26221c;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+}
+
+.svelte-flow__node {
+  cursor: default;
+}
+
+.svelte-flow__node:focus-visible {
+  outline: 2px solid #8a8172;
+  outline-offset: 3px;
+}
