@@ -111,6 +111,15 @@ class Graph {
   /** Relations are nodes: a type, an ordered list of members, a date. */
   relations = $state([
     {
+      id: 'r-ans',
+      type: 'relation',
+      space: 'moi',
+      relation: 'answers',
+      date: '2026-09-12',
+      // the answer, then the question it answers
+      members: ['s1', 'q1'],
+    },
+    {
       id: 'r-same',
       type: 'relation',
       space: 'moi',
@@ -147,6 +156,7 @@ class Graph {
   /** Hand-placed layout; dragging a node writes back here. */
   positions = $state({
     q1: { x: 0, y: 0 },
+    'r-ans': { x: 330, y: 95 },
     s1: { x: 0, y: 180 },
     'r-same': { x: 390, y: 215 },
     s3: { x: 780, y: 170 },

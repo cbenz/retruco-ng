@@ -23,6 +23,10 @@
    * A relation node is a node, so it has no inherent direction on screen.
    */
   const PORTS = {
+    'r-ans': [
+      { source: 'bottom', target: 'right' },
+      { source: 'top', target: 'right' },
+    ],
     'r-same': [
       { source: 'left', target: 'right' },
       { source: 'right', target: 'left' },
@@ -82,6 +86,19 @@
     return list;
   });
 
+  /**
+   * Which member the arrows point at, per relation type: the conclusion for an
+   * inference, the question for an answer, the inference for an attack. A
+   * same-as is symmetric, so it carries no arrow.
+   */
+  const ARROW_ON = { inference: -1, answers: 1, undercut: 1, 'same-as': null };
+
+  function arrowIndex(relation, count) {
+    const rule = ARROW_ON[relation.relation] ?? null;
+    if (rule === null) return null;
+    return rule === -1 ? count - 1 : rule;
+  }
+
   let edges = $derived.by(() => {
     const list = [];
 
@@ -89,6 +106,7 @@
       if (!graph.isRead(relation)) continue;
 
       const ports = PORTS[relation.id] ?? [];
+      const arrow = arrowIndex(relation, relation.members.length);
 
       relation.members.forEach((memberId, index) => {
         const member = graph.node(memberId);
@@ -103,6 +121,7 @@
           sourceHandle: port.source,
           targetHandle: port.target,
           type: 'default',
+          markerEnd: index === arrow ? { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 } : undefined,
         });
       });
     }
