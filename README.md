@@ -41,4 +41,4 @@ cases.
 ## Pointers
 
 - Prior art, pipeline and pitfalls: `~/Notes/topics/dev/tools/argumentation.md`
-- The original idea note: `~/Notes/projects/ideas/graphe-arguments-discussions.md`
+- The original idea note: [`docs/idea.md`](docs/idea.md)
