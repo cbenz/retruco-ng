@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>PROTOTYPE — le data model en perspective (ticket #6)</title>
+<style>
+  :root { --ink:#14181f; --muted:#6b7280; --line:#d8dde5; --accent:#2f5fd0;
+          --agree:#1a7f4b; --disagree:#b3261e; --examine:#8a6d1f; --critical:#6b3fa0; --fallacy:#8b4513; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 26px 90px; font:15.5px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:#fbfbfc; }
+  h1 { font-size:21px; margin:0 0 6px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:28px 0 10px; }
+  .banner { display:inline-block; margin-bottom:14px; padding:3px 10px; border-radius:999px; background:#fff3cd; color:#7a5b00; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+  .lead { max-width:78ch; color:#333; margin:0 0 8px; }
+  .grid { display:grid; grid-template-columns: 300px minmax(0,1fr) 330px; gap:20px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  label { display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:10px 0 3px; }
+  select, input { width:100%; font:inherit; font-size:13px; padding:5px 7px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+  button { font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.wide { width:100%; margin-top:12px; }
+  .col h3 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:18px 0 8px; }
+  .node { border:1px solid var(--line); border-radius:9px; padding:9px 11px; margin-bottom:8px; background:#fff; }
+  .node .id { font-size:11px; color:var(--muted); letter-spacing:.03em; }
+  .node .txt { font-size:14px; }
+  .node.rel { border-style:dashed; }
+  .node.q { background:#f7f9ff; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .chip { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; padding:2px 8px; border-radius:999px;
+          border:1px solid currentColor; background:#fff; cursor:pointer; }
+  .chip.contested { outline:2px solid #b3261e; outline-offset:1px; }
+  .agree { color:var(--agree); } .disagree { color:var(--disagree); } .examine { color:var(--examine); }
+  .critical { color:var(--critical); } .fallacy { color:var(--fallacy); }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th, td { text-align:left; padding:4px 5px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .muted { color:var(--muted); } .small { font-size:12.5px; }
+  .kv { font-size:12.5px; }
+  .kv div { display:flex; gap:8px; margin:3px 0; }
+  .kv b { min-width:78px; color:var(--muted); font-weight:600; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; margin-top:8px; }
+  .legend span { display:inline-flex; align-items:center; gap:4px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  code { background:#f1f3f6; padding:1px 4px; border-radius:4px; font-size:12px; }
+</style>
+
+<h1>Ticket #6 — le data model en perspective</h1>
+<p class="banner">Prototype jetable — jamais en production</p>
+<p class="lead">
+  <strong>La question.</strong> Le modèle « tout est nœud » tient-il debout ? On ne le teste pas en le
+  décrivant mais en le faisant porter des cas qui le cassent : contredire une relation, contredire une
+  <em>attribution</em> (« Zemmour ne dit pas ça »), réviser une position dans le temps, rattacher deux
+  nœuds sans arbitre.
+</p>
+<p class="lead">
+  <strong>Ce qui est manipulé ici.</strong> <code>Statement</code> (assertion, question, relation),
+  <code>Locutor</code> (utilisateur ou figure externe, dans un catalogue commun), <code>Stance</code>
+  (locuteur + cible + kind + date + source), <code>NodeMerge</code>. Tout le reste est calculé.
+</p>
+
+<div class="grid">
+  <div>
+    <h2 style="margin-top:0">Ajouter</h2>
+    <div class="card">
+      <label>Statement — texte</label>
+      <input id="sText" value="Une école publique peut financer une sortie dans un parc privé.">
+      <label>Statement — kind</label>
+      <select id="sKind">
+        <option value="assertion">assertion</option>
+        <option value="question">question</option>
+        <option value="relation">relation</option>
+      </select>
+      <div id="relFields" style="display:none">
+        <label>Relation — type</label>
+        <select id="rType">
+          <option value="inference">inférence</option>
+          <option value="conflict">conflit</option>
+          <option value="preference">préférence</option>
+        </select>
+        <label>Relation — members (ids, un par ligne ou séparés par virgule)</label>
+        <input id="rMembers" value="S_a1, S_a3">
+        <label>Relation — schéma libre (conséquence, contradiction, présupposition…)</label>
+        <input id="rScheme" value="conséquence">
+      </div>
+      <label>Statement — répond à (id d'une question, optionnel)</label>
+      <input id="sAnswers" value="S_q1">
+      <button class="primary wide" id="addStatement">Ajouter le statement</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <label>Stance — locuteur</label>
+      <select id="stLocutor"></select>
+      <label>Stance — cible (statement ou stance)</label>
+      <select id="stTarget"></select>
+      <label>Stance — kind</label>
+      <select id="stKind">
+        <option value="agree">agree</option>
+        <option value="disagree">disagree</option>
+        <option value="examine">examine</option>
+        <option value="critical">critical</option>
+        <option value="fallacy">fallacy</option>
+      </select>
+      <label>Stance — date</label>
+      <input id="stDate" type="date">
+      <label>Stance — source (URL ou référence)</label>
+      <input id="stSource" value="">
+      <button class="primary wide" id="addStance">Ajouter la stance</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <label>NodeMerge — qui affirme</label>
+      <select id="nmBy"></select>
+      <label>NodeMerge — deux nœuds (statements ou stances)</label>
+      <div style="display:flex;gap:6px">
+        <select id="nmLeft"></select>
+        <select id="nmRight"></select>
+      </div>
+      <button class="primary wide" id="addMerge">Rattacher</button>
+    </div>
+  </div>
+
+  <div class="col" id="graph"></div>
+
+  <div>
+    <h2 style="margin-top:0">À la date</h2>
+    <div class="card">
+      <input id="asOf" type="date">
+      <p class="small muted" style="margin:8px 0 0">Les stances postérieures à cette date disparaissent de la vue. Un modèle daté se relit ; il ne se réécrit pas.</p>
+    </div>
+
+    <h2>Détail</h2>
+    <div class="card" id="detail"><p class="small muted" style="margin:0">Clique une stance pour voir ses champs.</p></div>
+
+    <h2>Rattachements</h2>
+    <div class="card" id="merges"></div>
+
+    <h2>Ce que le modèle calcule</h2>
+    <div class="card" id="derived"></div>
+  </div>
+</div>
+
+<script>
+/* ================================================================== *
+ * Le module : le modèle de données, sans DOM. C'est la partie
+ * récupérable : elle ne connaît ni la page, ni le rendu.
+ *
+ * Trois nœuds seulement :
+ *   Statement — le contenu. kind: assertion | question | relation.
+ *               Une relation porte un type, un schéma libre et ses
+ *               members (2 ou plus).
+ *   Locutor   — qui parle. kind: user | external. Le catalogue est
+ *               commun ; un utilisateur y est un locutor comme un autre.
+ *   Stance    — un locutor prend position sur une cible, qui peut être
+ *               un statement OU une autre stance. Porte un kind, une
+ *               date, une source.
+ *
+ * NodeMerge — l'affirmation qu'un nœud en est un autre. Orientée,
+ * datée, révocable, refusable. Elle porte sur des nœuds, pas sur des
+ * espaces.
+ * ================================================================== */
+
+const STANCE_KINDS = ['agree', 'disagree', 'examine', 'critical', 'fallacy'];
+const RELATION_TYPES = ['inference', 'conflict', 'preference'];
+
+function seed() {
+  return {
+    nextId: 100,
+    asOf: '2026-12-03',
+    locutors: [
+      { id: 'L_me', kind: 'user', name: 'Moi' },
+      { id: 'L_bruno', kind: 'user', name: 'Bruno' },
+      { id: 'L_zemmour', kind: 'external', name: 'Éric Zemmour', wikidata: 'Q353792', wikipedia: 'fr.wikipedia.org/wiki/Éric_Zemmour' },
+      { id: 'L_montaigne', kind: 'external', name: 'Montaigne', wikidata: 'Q41568', wikipedia: 'fr.wikipedia.org/wiki/Michel_de_Montaigne' },
+    ],
+    statements: [
+      { id: 'S_q1', kind: 'question', text: 'Le Puy du Fou est-il un lieu idéologiquement marqué ?' },
+      { id: 'S_a1', kind: 'assertion', text: 'Le Puy du Fou est un lieu idéologiquement marqué.', answers: 'S_q1' },
+      { id: 'S_a2', kind: 'assertion', text: 'Le Puy du Fou est un parc de loisirs comme un autre.', answers: 'S_q1' },
+      { id: 'S_a3', kind: 'assertion', text: 'Une école publique ne doit pas financer ce voyage.', answers: 'S_q1' },
+      { id: 'S_r1', kind: 'relation', type: 'inference', scheme: 'conséquence', members: ['S_a1', 'S_a3'],
+        text: 'Le lieu est marqué, donc l’école ne doit pas financer.' },
+      { id: 'S_a4', kind: 'assertion', text: 'Il n’y a pas assez d’immigration en France.' },
+    ],
+    stances: [
+      { id: 'T1', locutor: 'L_me', target: 'S_a1', kind: 'agree', date: '2026-10-02', source: 'fil r/france 1ws9nu6' },
+      { id: 'T2', locutor: 'L_bruno', target: 'S_a1', kind: 'disagree', date: '2026-10-03', source: '' },
+      { id: 'T3', locutor: 'L_bruno', target: 'S_r1', kind: 'critical', date: '2026-10-03',
+        source: 'fil r/france 1ws9nu6', note: 'la marque idéologique n’entraîne pas l’interdiction de financer' },
+      { id: 'T4', locutor: 'L_zemmour', target: 'S_a4', kind: 'agree', date: '2024-03-01', source: 'à sourcer' },
+      { id: 'T5', locutor: 'L_me', target: 'T4', kind: 'disagree', date: '2026-12-03',
+        source: 'je n’ai pas retrouvé la citation', note: 'attribution douteuse : je ne crois pas qu’il ait écrit cela' },
+      { id: 'T6', locutor: 'L_me', target: 'T3', kind: 'agree', date: '2026-12-03', source: '',
+        note: 'je suis d’accord avec l’objection de Bruno, pas avec sa phrase' },
+      { id: 'T7', locutor: 'L_montaigne', target: 'S_a4', kind: 'examine', date: '1580-01-01', source: 'Essais, II, 17' },
+    ],
+    merges: [
+      { id: 'M1', by: 'L_me', left: 'S_a1', right: 'S_a2', date: '2026-12-03', responses: {} },
+    ],
+  };
+}
+
+/* --- ajouts ------------------------------------------------------- */
+
+function addStatement(state, input) {
+  if (!input.text || !input.text.trim()) return state;
+  const id = 'S_' + (state.nextId++);
+  const s = { id, kind: input.kind, text: input.text.trim() };
+  if (input.answers) s.answers = input.answers;
+  if (input.kind === 'relation') {
+    s.type = RELATION_TYPES.includes(input.type) ? input.type : 'inference';
+    s.scheme = input.scheme || '';
+    s.members = (input.members || '').split(/[,\s]+/).filter(Boolean);
+  }
+  return { ...state, statements: [...state.statements, s] };
+}
+
+function addStance(state, input) {
+  if (!input.locutor || !input.target || !STANCE_KINDS.includes(input.kind)) return state;
+  const st = { id: 'T' + (state.nextId++), locutor: input.locutor, target: input.target,
+               kind: input.kind, date: input.date || state.asOf, source: input.source || '' };
+  return { ...state, stances: [...state.stances, st] };
+}
+
+function addMerge(state, input) {
+  if (!input.by || !input.left || !input.right || input.left === input.right) return state;
+  const m = { id: 'M' + (state.nextId++), by: input.by, left: input.left, right: input.right,
+              date: state.asOf, responses: {} };
+  return { ...state, merges: [...state.merges, m] };
+}
+
+function respondMerge(state, id, locutor, value) {
+  return { ...state, merges: state.merges.map(m => m.id === id
+    ? { ...m, responses: { ...m.responses, [locutor]: value } } : m) };
+}
+
+/* --- sélecteurs --------------------------------------------------- */
+
+const nodeById = (state, id) =>
+  state.statements.find(s => s.id === id) || state.stances.find(s => s.id === id) || null;
+
+const isNode = (state, id) => Boolean(nodeById(state, id));
+
+/* Une stance est visible si elle est datée d'avant la date de lecture. */
+const stancesAsOf = (state, date) => state.stances.filter(s => s.date <= (date || state.asOf));
+
+/* Le locuteur d'un nœud : direct pour une stance, rien pour un statement. */
+const locutorOfStance = (state, stanceId) => {
+  const s = state.stances.find(x => x.id === stanceId);
+  return s ? state.locutors.find(l => l.id === s.locutor) : null;
+};
+
+/* Une stance dont la cible est une stance conteste une *attribution*. */
+const attributionStances = (state, date) =>
+  stancesAsOf(state, date).filter(s => state.stances.some(t => t.id === s.target));
+
+/* Les stances qu'un locutor tient sur une cible, à une date donnée. */
+const stancesOn = (state, targetId, date) =>
+  stancesAsOf(state, date).filter(s => s.target === targetId);
+
+/* Ce qu'un locutor tient à une date : sa dernière stance par cible. */
+function heldBy(state, locutorId, date) {
+  const mine = stancesAsOf(state, date).filter(s => s.locutor === locutorId);
+  const latest = {};
+  for (const s of mine) if (!latest[s.target] || latest[s.target].date <= s.date) latest[s.target] = s;
+  return Object.values(latest);
+}
+
+/* Qui conteste l'attribution d'une stance. */
+const contesteStance = (state, stanceId, date) =>
+  stancesAsOf(state, date).filter(s => s.target === stanceId && s.kind === 'disagree');
+
+/* Deux nœuds rattachés pour quelqu'un : le rattachement vaut s'il l'a posé
+   ou s'il l'a accepté, et rien ne vaut s'il l'a refusé. */
+const mergeAcceptedBy = (merge, locutorId) => {
+  if (merge.responses[locutorId] === 'refusé') return false;
+  if (merge.by === locutorId) return true;
+  return merge.responses[locutorId] === 'accepté';
+};
+
+/* Les paires que ce locutor voit comme un seul nœud. */
+const mergedPairs = (state, locutorId) =>
+  state.merges.filter(m => mergeAcceptedBy(m, locutorId));
+
+function projection(state, locutorId, date) {
+  const stances = heldBy(state, locutorId, date);
+  const merges = mergedPairs(state, locutorId);
+  const contested = stances.filter(s => contesteStance(state, s.id, date).length > 0);
+  return { stances, merges, contested };
+}
+
+/* --- pour la page ------------------------------------------------ */
+
+function init() {
+  const s = seed();
+  s.asOf = new Date().toISOString().slice(0, 10);
+  return s;
+}
+
+let state = init();
+let selected = null;
+
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const nameOf = id => (state.locutors.find(l => l.id === id) || { name: id }).name;
+const label = id => {
+  const n = nodeById(state, id);
+  if (!n) return id;
+  return n.kind && n.kind !== 'assertion' ? `${id} (${n.kind})` : (n.text ? id : id);
+};
+
+const stDate = document.getElementById('stDate');
+const asOf = document.getElementById('asOf');
+
+function render() {
+  state.asOf = state.asOf || new Date().toISOString().slice(0, 10);
+  stDate.value = state.asOf;
+  asOf.value = state.asOf;
+
+  renderGraph();
+  renderDetail();
+  renderMerges();
+  renderDerived();
+}
+
+/* --- le graphe, en listes ---------------------------------------- */
+
+function nodeCard(n) {
+  const chips = stancesOn(state, n.id, state.asOf).map(st => {
+    const contested = contesteStance(state, st.id, state.asOf).length > 0;
+    return `<span class="chip ${st.kind}${contested ? ' contested' : ''}" data-stance="${st.id}"
+      title="${esc(nameOf(st.locutor))} · ${st.kind} · ${st.date}">${esc(nameOf(st.locutor))} · ${st.kind}</span>`;
+  }).join('');
+  const relLine = n.kind === 'relation'
+    ? `<div class="small muted" style="margin-top:3px">${esc(n.type)}${n.scheme ? ' · ' + esc(n.scheme) : ''} · ${(n.members || []).map(esc).join(' → ')}</div>`
+    : '';
+  const answers = n.answers ? `<div class="small muted" style="margin-top:3px">répond à ${esc(n.answers)}</div>` : '';
+  return `<div class="node ${n.kind === 'relation' ? 'rel' : n.kind === 'question' ? 'q' : ''}">
+    <div class="id">${esc(n.id)}</div>
+    <div class="txt">${esc(n.text)}</div>
+    ${relLine}${answers}
+    ${chips ? `<div class="chips">${chips}</div>` : ''}
+  </div>`;
+}
+
+function stanceCard(st) {
+  const target = nodeById(state, st.target);
+  const contested = contesteStance(state, st.id, state.asOf);
+  return `<div class="node">
+    <div class="id">${esc(st.id)} · stance sur ${esc(st.target)}${contested.length ? ' · attribution contestée' : ''}</div>
+    <div class="txt"><span class="${st.kind}">${esc(st.kind)}</span> — ${esc(nameOf(st.locutor))}</div>
+    ${target && target.text ? `<div class="small muted" style="margin-top:3px">cible : ${esc(target.text)}</div>` : ''}
+    <div class="chips">${stancesOn(state, st.id, state.asOf).map(c =>
+      `<span class="chip ${c.kind}" data-stance="${c.id}">${esc(nameOf(c.locutor))} · ${c.kind}</span>`).join('')}</div>
+  </div>`;
+}
+
+function renderGraph() {
+  const qs = state.statements.filter(s => s.kind === 'question');
+  const as = state.statements.filter(s => s.kind === 'assertion');
+  const rs = state.statements.filter(s => s.kind === 'relation');
+  const attributeStances = attributionStances(state, state.asOf);
+
+  document.getElementById('graph').innerHTML = `
+    <h3>Questions (${qs.length})</h3>
+    ${qs.map(nodeCard).join('') || '<p class="small muted">aucune</p>'}
+    <h3>Assertions (${as.length})</h3>
+    ${as.map(nodeCard).join('') || '<p class="small muted">aucune</p>'}
+    <h3>Relations (${rs.length})</h3>
+    ${rs.map(nodeCard).join('') || '<p class="small muted">aucune</p>'}
+    <h3>Stances sur des stances — attributions (${attributeStances.length})</h3>
+    <p class="small muted" style="margin:0 0 8px">Contester une stance, c'est contester qu'un locuteur ait dit cela. La cible est un nœud, donc c'est le même mécanisme que contester une phrase.</p>
+    ${attributeStances.map(stanceCard).join('') || '<p class="small muted">aucune</p>'}
+    <div class="legend">
+      ${STANCE_KINDS.map(k => `<span><i class="dot" style="background:var(--${k})"></i>${k}</span>`).join('')}
+    </div>`;
+
+  document.querySelectorAll('[data-stance]').forEach(el =>
+    el.onclick = () => { selected = el.dataset.stance; renderDetail(); });
+}
+
+/* --- détail ------------------------------------------------------ */
+
+function renderDetail() {
+  const el = document.getElementById('detail');
+  if (!selected) return;
+  const st = state.stances.find(s => s.id === selected);
+  if (!st) { el.innerHTML = '<p class="small muted" style="margin:0">nœud disparu</p>'; return; }
+  const target = nodeById(state, st.target);
+  el.innerHTML = `
+    <div class="kv">
+      <div><b>id</b><span>${esc(st.id)}</span></div>
+      <div><b>locutor</b><span>${esc(nameOf(st.locutor))} <span class="muted">(${esc(locutorKind(st.locutor))})</span></span></div>
+      <div><b>target</b><span>${esc(st.target)} — ${target && target.kind ? esc(target.kind) : 'stance'}</span></div>
+      <div><b>kind</b><span class="${st.kind}">${esc(st.kind)}</span></div>
+      <div><b>date</b><span>${esc(st.date)}</span></div>
+      <div><b>source</b><span>${st.source ? esc(st.source) : '<span class="muted">aucune</span>'}</span></div>
+      ${st.note ? `<div><b>note</b><span>${esc(st.note)}</span></div>` : ''}
+    </div>
+    ${target && target.text ? `<p class="small muted" style="margin:10px 0 0">cible : ${esc(target.text)}</p>` : ''}`;
+}
+
+const locutorKind = id => (state.locutors.find(l => l.id === id) || {}).kind || '?';
+
+/* --- rattachements ----------------------------------------------- */
+
+function renderMerges() {
+  const el = document.getElementById('merges');
+  if (!state.merges.length) { el.innerHTML = '<p class="small muted" style="margin:0">aucun</p>'; return; }
+  el.innerHTML = state.merges.map(m => {
+    const responders = state.locutors.filter(l => l.id !== m.by).slice(0, 2);
+    return `<div style="margin-bottom:10px">
+      <div class="small"><strong>${esc(m.by)}</strong> · ${esc(m.left)} = ${esc(m.right)} · ${esc(m.date)}</div>
+      <div class="chips">${responders.map(r => {
+        const v = m.responses[r.id];
+        return `<button data-merge="${m.id}" data-loc="${r.id}" data-val="${v === 'accepté' ? 'refusé' : 'accepté'}"
+          class="chip ${v === 'accepté' ? 'agree' : v === 'refusé' ? 'disagree' : 'examine'}">${esc(r.name)} : ${v || 'sans réponse'}</button>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-merge]').forEach(b => b.onclick = () => {
+    state = respondMerge(state, b.dataset.merge, b.dataset.loc, b.dataset.val);
+    render();
+  });
+}
+
+/* --- ce que le modèle calcule ------------------------------------ */
+
+function renderDerived() {
+  const me = 'L_me';
+  const p = projection(state, me, state.asOf);
+  const rows = state.locutors.map(l => {
+    const h = heldBy(state, l.id, state.asOf);
+    return `<tr><td>${esc(l.name)}</td><td>${h.length}</td>
+      <td class="small">${h.map(s => `${s.kind} ${s.target}`).join(', ') || '<span class="muted">—</span>'}</td></tr>`;
+  }).join('');
+
+  document.getElementById('derived').innerHTML = `
+    <p class="small" style="margin:0 0 6px">Ce que tient chaque locutor à la date de lecture :</p>
+    <table><thead><tr><th>Locutor</th><th>#</th><th>Stances</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small muted" style="margin:10px 0 4px">Vue de Moi : ${p.stances.length} stances tenues, ${p.merges.length} rattachements vus, ${p.contested.length} dont l'attribution est contestée.</p>
+    <p class="small muted" style="margin:0">Aucun de ces chiffres n'est stocké : ce sont des lectures.</p>`;
+}
+
+/* --- les formulaires --------------------------------------------- */
+
+function fillSelects() {
+  const locOpts = state.locutors.map(l => `<option value="${l.id}">${esc(l.name)} (${esc(l.kind)})</option>`).join('');
+  document.getElementById('stLocutor').innerHTML = locOpts;
+  document.getElementById('nmBy').innerHTML = locOpts;
+
+  const targets = [
+    ...state.statements.map(s => `<option value="${s.id}">${esc(s.id)} · ${esc(s.kind)} · ${esc(s.text.slice(0, 44))}</option>`),
+    ...state.stances.map(s => `<option value="${s.id}">${esc(s.id)} · stance de ${esc(nameOf(s.locutor))} sur ${esc(s.target)}</option>`),
+  ].join('');
+  document.getElementById('stTarget').innerHTML = targets;
+
+  const nodes = [
+    ...state.statements.map(s => `<option value="${s.id}">${esc(s.id)} · statement</option>`),
+    ...state.stances.map(s => `<option value="${s.id}">${esc(s.id)} · stance</option>`),
+  ].join('');
+  document.getElementById('nmLeft').innerHTML = nodes;
+  document.getElementById('nmRight').innerHTML = nodes;
+}
+
+document.getElementById('sKind').onchange = e => {
+  document.getElementById('relFields').style.display = e.target.value === 'relation' ? 'block' : 'none';
+};
+document.getElementById('addStatement').onclick = () => {
+  state = addStatement(state, {
+    text: document.getElementById('sText').value,
+    kind: document.getElementById('sKind').value,
+    answers: document.getElementById('sAnswers').value,
+    type: document.getElementById('rType').value,
+    members: document.getElementById('rMembers').value,
+    scheme: document.getElementById('rScheme').value,
+  });
+  fillSelects(); render();
+};
+document.getElementById('addStance').onclick = () => {
+  state = addStance(state, {
+    locutor: document.getElementById('stLocutor').value,
+    target: document.getElementById('stTarget').value,
+    kind: document.getElementById('stKind').value,
+    date: document.getElementById('stDate').value,
+    source: document.getElementById('stSource').value,
+  });
+  fillSelects(); render();
+};
+document.getElementById('addMerge').onclick = () => {
+  state = addMerge(state, {
+    by: document.getElementById('nmBy').value,
+    left: document.getElementById('nmLeft').value,
+    right: document.getElementById('nmRight').value,
+  });
+  fillSelects(); render();
+};
+asOf.onchange = () => { state.asOf = asOf.value; render(); };
+
+fillSelects();
+render();
+</script>
+</html>
