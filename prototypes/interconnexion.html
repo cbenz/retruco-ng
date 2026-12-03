@@ -4,7 +4,7 @@
 <title>PROTOTYPE — l'interconnexion de deux espaces (ticket #3)</title>
 <style>
   :root { --ink:#14181f; --muted:#6b7280; --line:#d8dde5; --accent:#2f5fd0;
-          --agree:#1a7f4b; --disagree:#b3261e; --examine:#8a6d1f; --critical:#6b3fa0; --fallacy:#8b4513;
+          --agree:#1a7f4b; --disagree:#b3261e; --examine:#8a6d1f; --attack:#6b3fa0;
           --seam:#7b8aa8; }
   * { box-sizing:border-box; }
   body { margin:0; padding:26px 24px 90px; font:15.5px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -27,7 +27,6 @@
   .muted { color:var(--muted); } .small { font-size:12.5px; }
   code { background:#f1f3f6; padding:1px 4px; border-radius:4px; font-size:12px; }
   .agree { color:var(--agree); } .disagree { color:var(--disagree); } .examine { color:var(--examine); }
-  .critical { color:var(--critical); } .fallacy { color:var(--fallacy); }
 
   /* le fil narratif */
   .story { margin:16px 0 6px; }
@@ -64,6 +63,9 @@
   .stmt-kind { font-size:8.5px; fill:#8a94a3; text-transform:uppercase; letter-spacing:.06em; }
   .rel-box { fill:#f1f3f8; stroke:#7b8aa8; stroke-width:1.2; }
   .rel-box.post { stroke:var(--disagree); stroke-width:1.5; stroke-dasharray:4 3; }
+  .answers-line { fill:none; stroke:#b3bccb; stroke-width:1; stroke-dasharray:3 3; }
+  .answers-chip { fill:#fff; stroke:#9aa4b2; stroke-width:1; }
+  .answers-chip-text { font-size:7px; fill:#5b6472; text-anchor:middle; }
   .rel-text { font-size:9.5px; fill:#46505f; text-anchor:middle; }
   .rel-arity { font-size:8px; fill:#8a94a3; text-anchor:middle; }
   .locutor-circle { fill:#fff; stroke:var(--accent); stroke-width:1.4; }
@@ -72,16 +74,14 @@
   .edge { fill:none; stroke-width:1.2; }
   .edge.rel { stroke:#b3bccb; }
   .edge.agree { stroke:var(--agree); } .edge.disagree { stroke:var(--disagree); }
-  .edge.examine { stroke:var(--examine); } .edge.critical { stroke:var(--critical); }
-  .edge.fallacy { stroke:var(--fallacy); }
+  .edge.examine { stroke:var(--examine); }
   .edge-label { font-size:8.5px; fill:#6b7280; paint-order:stroke; stroke:#fff; stroke-width:2.4px;
                 stroke-linejoin:round; }
   .edge-label.agree { fill:var(--agree); } .edge-label.disagree { fill:var(--disagree); }
-  .edge-label.examine { fill:var(--examine); } .edge-label.critical { fill:var(--critical); }
-  .edge-label.fallacy { fill:var(--fallacy); }
+  .edge-label.examine { fill:var(--examine); }
   .node-g { cursor:pointer; }
   .node-g:hover .stmt-box, .node-g:hover .rel-box { stroke:var(--accent); }
-  .outside-mark { font-size:8px; fill:var(--critical); }
+  .outside-mark { font-size:8px; fill:var(--attack); }
   .seam-arrow { stroke:#9aa4b2; stroke-width:1.2; fill:none; }
   .seam-arrow-label { font-size:8px; fill:#8a94a3; text-anchor:middle; }
 
@@ -100,7 +100,7 @@
   .seam-stances { display:flex; flex-direction:column; gap:2px; font-size:11.5px; }
   .seam-stances .who { color:var(--ink); }
   .seam-stances .when { color:var(--muted); font-size:10.5px; }
-  .cross { border-left:3px solid var(--critical); padding-left:6px; }
+  .cross { border-left:3px solid var(--attack); padding-left:6px; }
   .post-note { margin-top:7px; font-size:11.5px; color:var(--disagree); }
 
   /* tableaux */
@@ -133,9 +133,10 @@
 </p>
 <p class="lead">
   <strong>Ce qu'on manipule.</strong> Des <em>nœuds</em> : une phrase, une relation (un nœud sans texte, avec un
-  type et des extrémités), un locutor. Des <em>stances</em> datées et sourcées, qui tiennent ou contestent un
-  nœud. Un rattachement est une relation d'identité, tenue ou refusée par des stances. Les clusters ne sont
-  jamais stockés : ils se calculent à la date de lecture.
+  type et des extrémités), un locutor. Des <em>stances</em> datées et sourcées : <em>pour</em>, <em>contre</em> ou
+  <em>à examiner</em>. Un rattachement n'est pas un objet, c'est une stance <em>pour</em> sur une relation
+  <code>same-as</code>. Tout nœud naît daté, et les clusters ne sont jamais stockés : ils se calculent à la date
+  de lecture.
 </p>
 
 <div class="story">
@@ -164,7 +165,7 @@
   <span><i class="swatch" style="border:1px solid #7b8aa8;background:#f1f3f8"></i>relation (nœud sans texte)</span>
   <span><i class="swatch" style="border:1px solid #b3261e;background:#fff;border-style:dashed"></i>ajout après la couture</span>
   <span class="agree">pour</span><span class="disagree">contre</span><span class="examine">à examiner</span>
-  <span class="critical">critique</span><span class="fallacy">fallacieuse</span>
+
 </div>
 
 <div class="grid2">
@@ -189,26 +190,30 @@
  * Ce qui a changé depuis le prototype précédent :
  *   - un nœud est une phrase, une relation ou un locutor ;
  *   - une relation n'a pas de texte : type, arité, membres ordonnés
- *     (des NodeRefs). identity (2), contradiction (2), equivalence (n),
- *     consequence (n prémisses + conclusion, la conclusion en dernier) ;
- *   - un rattachement n'est plus un objet : c'est une relation
- *     identity, tenue par une stance agree et refusable par une stance
- *     disagree sur cette relation ;
+ *     (des NodeRefs). same-as (2), contradiction (2), consequence
+ *     (n prémisses + conclusion), undercut (2 : objection, cible),
+ *     answers (2 : réponse, question) ;
+ *   - un rattachement n'est pas un objet : c'est une stance agree sur
+ *     une relation same-as, et un refus est une stance disagree sur
+ *     cette même relation ;
+ *   - les kinds de stance sont agree, disagree, examine : une attaque
+ *     n'est plus une stance mais un nœud + une relation ;
+ *   - tout nœud (statement, relation, locutor) porte une date
+ *     épistémique : il n'est jamais lu avant elle ;
  *   - un NodeRef nomme un nœud par son espace et son id, et c'est lui
  *     qui franchit la frontière ;
  *   - rien ne stocke de cluster : clustersAt() le calcule à la lecture.
  * ================================================================== */
 
-const STANCE_KINDS = ['agree', 'disagree', 'examine', 'critical', 'fallacy'];
-const STANCE_FR = { agree: 'pour', disagree: 'contre', examine: 'à examiner',
-                    critical: 'critique', fallacy: 'fallacieuse' };
-const STANCE_SHORT = { agree: 'pour', disagree: 'contre', examine: 'examiner',
-                       critical: 'critique', fallacy: 'fallac.' };
+const STANCE_KINDS = ['agree', 'disagree', 'examine'];
+const STANCE_FR = { agree: 'pour', disagree: 'contre', examine: 'à examiner' };
+const STANCE_SHORT = { agree: 'pour', disagree: 'contre', examine: 'examiner' };
 const RELATION_TYPES = {
-  identity:      { label: 'identité', arity: 2, phrase: 'sont la même phrase' },
-  contradiction: { label: 'contradiction', arity: 2, phrase: 'se contredisent' },
-  equivalence:   { label: 'équivalence', arity: 'n', phrase: 'disent la même chose' },
-  consequence:   { label: 'conséquence', arity: 'n+1', phrase: 'donc' },
+  'same-as':     { label: 'same-as', arity: 2 },
+  contradiction: { label: 'contradiction', arity: 2 },
+  consequence:   { label: 'conséquence', arity: 'n+1', conclusionLast: true },
+  undercut:      { label: 'undercut', arity: 2, attack: true },
+  answers:       { label: 'answers', arity: 2, brackets: true },
 };
 
 /* --- NodeRefs ------------------------------------------------------ */
@@ -253,33 +258,53 @@ function seed() {
       { id: 'SP_bruno', name: 'L’espace de Bruno' },
     ],
     nodes: [
-      /* locutors : des nœuds, pas des signatures */
+      /* locutors : des nœuds, datés comme les autres */
       { id: 'L_me', space: 'SP_me', type: 'locutor', name: 'Moi', kind: 'user', date: '2026-09-01' },
       { id: 'L_zemmour', space: 'SP_me', type: 'locutor', name: 'Éric Zemmour', kind: 'external',
-        date: '2026-09-01', note: 'externe, sans espace à lui' },
-      { id: 'L_bruno', space: 'SP_bruno', type: 'locutor', name: 'Bruno', kind: 'user', date: '2026-09-01' },
+        date: '2026-09-20', note: 'externe, sans espace à lui' },
+      { id: 'L_bruno', space: 'SP_bruno', type: 'locutor', name: 'Bruno', kind: 'user', date: '2026-10-03' },
 
-      /* mon espace */
-      { id: 'N_me_q', space: 'SP_me', type: 'statement', kind: 'question', date: '2026-09-28',
+      /* mon espace : chaque phrase est reliée à sa question par une relation answers */
+      { id: 'N_me_q1', space: 'SP_me', type: 'statement', kind: 'question', date: '2026-09-28',
         text: 'Le Puy du Fou est-il un lieu idéologiquement marqué ?' },
       { id: 'N_me_m1', space: 'SP_me', type: 'statement', kind: 'assertion', date: '2026-09-28',
         text: 'Le Puy du Fou est un lieu idéologiquement marqué.' },
+      { id: 'N_me_a1', space: 'SP_me', type: 'relation', relationType: 'answers', date: '2026-09-28',
+        members: [ref('SP_me', 'N_me_m1'), ref('SP_me', 'N_me_q1')] },
+      { id: 'N_me_q2', space: 'SP_me', type: 'statement', kind: 'question', date: '2026-09-28',
+        text: 'Une école publique doit-elle financer ce voyage ?' },
       { id: 'N_me_m2', space: 'SP_me', type: 'statement', kind: 'assertion', date: '2026-09-28',
         text: 'Une école publique ne doit pas financer ce voyage.' },
-      { id: 'N_me_r1', space: 'SP_me', type: 'relation', relationType: 'consequence', date: '2026-10-02',
-        members: [ref('SP_me', 'N_me_m1'), ref('SP_me', 'N_me_m2')] },
+      { id: 'N_me_a2', space: 'SP_me', type: 'relation', relationType: 'answers', date: '2026-09-28',
+        members: [ref('SP_me', 'N_me_m2'), ref('SP_me', 'N_me_q2')] },
+      { id: 'N_me_q3', space: 'SP_me', type: 'statement', kind: 'question', date: '2026-09-20',
+        text: 'Le Puy du Fou est-il un lieu militant ?' },
       { id: 'N_me_m3', space: 'SP_me', type: 'statement', kind: 'assertion', date: '2026-09-20',
         text: 'Le Puy du Fou assume une lecture de l’histoire ; ce n’est pas un lieu militant.' },
+      { id: 'N_me_a3', space: 'SP_me', type: 'relation', relationType: 'answers', date: '2026-09-20',
+        members: [ref('SP_me', 'N_me_m3'), ref('SP_me', 'N_me_q3')] },
+      { id: 'N_me_r1', space: 'SP_me', type: 'relation', relationType: 'consequence', date: '2026-10-02',
+        members: [ref('SP_me', 'N_me_m1'), ref('SP_me', 'N_me_m2')] },
 
-      /* son espace */
-      { id: 'N_b_q', space: 'SP_bruno', type: 'statement', kind: 'question', date: '2026-10-03',
+      /* son espace : mêmes gestes, ses nœuds à lui */
+      { id: 'N_b_q1', space: 'SP_bruno', type: 'statement', kind: 'question', date: '2026-10-03',
         text: 'Le Puy du Fou est-il un lieu idéologiquement marqué ?' },
       { id: 'N_b_b1', space: 'SP_bruno', type: 'statement', kind: 'assertion', date: '2026-10-03',
         text: 'Le Puy du Fou n’est pas un parc neutre politiquement.' },
+      { id: 'N_b_a1', space: 'SP_bruno', type: 'relation', relationType: 'answers', date: '2026-10-03',
+        members: [ref('SP_bruno', 'N_b_b1'), ref('SP_bruno', 'N_b_q1')] },
+      { id: 'N_b_q2', space: 'SP_bruno', type: 'statement', kind: 'question', date: '2026-10-03',
+        text: 'Une sortie scolaire dans un parc privé reste-t-elle légitime ?' },
       { id: 'N_b_b2', space: 'SP_bruno', type: 'statement', kind: 'assertion', date: '2026-10-03',
         text: 'Une sortie dans un parc privé reste une sortie culturelle légitime.' },
+      { id: 'N_b_a2', space: 'SP_bruno', type: 'relation', relationType: 'answers', date: '2026-10-03',
+        members: [ref('SP_bruno', 'N_b_b2'), ref('SP_bruno', 'N_b_q2')] },
+      { id: 'N_b_q3', space: 'SP_bruno', type: 'statement', kind: 'question', date: '2026-10-03',
+        text: 'Visiter un lieu, est-ce y adhérer ?' },
       { id: 'N_b_b3', space: 'SP_bruno', type: 'statement', kind: 'assertion', date: '2026-10-03',
         text: 'Visiter un lieu, c’est le découvrir, pas y adhérer.' },
+      { id: 'N_b_a3', space: 'SP_bruno', type: 'relation', relationType: 'answers', date: '2026-10-03',
+        members: [ref('SP_bruno', 'N_b_b3'), ref('SP_bruno', 'N_b_q3')] },
       { id: 'N_b_r2', space: 'SP_bruno', type: 'relation', relationType: 'consequence', date: '2026-10-03',
         members: [ref('SP_bruno', 'N_b_b1'), ref('SP_bruno', 'N_b_b3'), ref('SP_bruno', 'N_b_b2')] },
     ],
@@ -355,7 +380,6 @@ const relationInfo = node => RELATION_TYPES[node.relationType] || { label: node.
 const isRelation = node => node.type === 'relation';
 
 function relationPhrase(state, node) {
-  const info = relationInfo(node);
   const members = node.members.map(r => nodeByRef(state, r)).filter(Boolean);
   const words = members.map(m => m.text ? '« ' + short(m.text, 34) + ' »' : 'une relation');
   if (node.relationType === 'consequence') {
@@ -363,25 +387,27 @@ function relationPhrase(state, node) {
     const premises = words.slice(0, -1).join(' et ');
     return premises ? premises + ' donc ' + conclusion : conclusion;
   }
-  if (node.relationType === 'identity') return words.join(' = ');
+  if (node.relationType === 'same-as') return words.join(' = ');
   if (node.relationType === 'contradiction') return words.join(' contredit ');
-  return words.join(' ≡ ');
+  if (node.relationType === 'answers') return words[0] + ' répond à ' + words[1];
+  if (node.relationType === 'undercut') return words[0] + ' attaque le pas ' + words[1];
+  return words.join(' — ');
 }
 
 /* --- clusters : calculés, jamais stockés -------------------------- */
 
-/* Les identités que ce locutor tient (stance agree) à cette date.
-   La date de la stance est celle de la photo : ce qui s'ajoute ensuite
-   ne traverse pas la couture. */
-function identitySeams(state, reader, date) {
+/* Les same-as que ce locutor tient (stance agree) à cette date, et qui
+   existent à cette date. La date de la stance est celle de la photo : ce
+   qui s'ajoute ensuite ne traverse pas la couture. */
+function sameAsSeams(state, reader, date) {
   return state.nodes
-    .filter(n => isRelation(n) && n.relationType === 'identity')
+    .filter(n => isRelation(n) && n.relationType === 'same-as' && n.date <= date)
     .map(relation => ({ relation, stance: latestStance(state, reader, refOf(relation), date) }))
     .filter(seam => seam.stance && seam.stance.kind === 'agree');
 }
 
 function clustersAt(state, reader, date) {
-  const seams = identitySeams(state, reader, date);
+  const seams = sameAsSeams(state, reader, date);
   const parent = {};
   const find = x => {
     if (parent[x] === undefined) parent[x] = x;
@@ -408,7 +434,7 @@ function clustersAt(state, reader, date) {
 }
 
 /* Ce qui est arrivé après la photo, du côté des nœuds joints : des nœuds
-   et des stances datés après la stance qui tient l'identité, et attachés
+   et des stances datés après la stance qui tient la same-as, et attachés
    à un des nœuds joints ou à ce qui en dépend. */
 function postSeam(state, seam, date) {
   const cutoff = seam.stance.date;
@@ -418,7 +444,7 @@ function postSeam(state, seam, date) {
   const seen = new Set();
   const push = node => {
     const key = refKey(refOf(node));
-    if (seen.has(key) || !node.date || node.date <= cutoff) return;
+    if (seen.has(key) || !node.date || node.date <= cutoff || node.date > date) return;
     seen.add(key);
     nodes.push(node);
   };
@@ -450,30 +476,53 @@ function postSeamKeys(state, reader, date) {
 
 /* --- ce que chaque espace voit ----------------------------------- */
 
-function spaceNodes(state, spaceId) {
-  return state.nodes.filter(n => n.space === spaceId);
+/* Un nœud n'est jamais lu avant sa date : statements, relations et
+   locutors portent une date épistémique. */
+const existsAt = (node, date) => Boolean(node) && Boolean(node.date) && node.date <= date;
+
+function spaceNodes(state, spaceId, date) {
+  return state.nodes.filter(n => n.space === spaceId && existsAt(n, date || state.asOf));
 }
 
-/* Ce qui franchit la frontière : les identités et les stances dont le
-   locutor et la cible ne vivent pas dans le même espace. */
+/* Ce qui franchit la frontière : les relations dont les membres ne vivent
+   pas tous dans le même espace, et les stances dont le locutor et la cible
+   ne vivent pas dans le même espace. */
 function crossings(state, date) {
-  const identities = state.nodes.filter(n => isRelation(n) && n.relationType === 'identity' && n.date <= date)
-    .filter(n => new Set(n.members.map(m => m.space)).size > 1);
-  const stances = stancesAsOf(state, date).filter(s => {
-    if (s.locutor.space === s.target.space) return false;
-    return !identities.some(r => sameRef(refOf(r), s.target));
-  });
-  return { identities, stances };
+  const relations = state.nodes.filter(n => isRelation(n) && existsAt(n, date));
+  const spans = n => new Set(n.members.map(m => m.space)).size > 1;
+  const sameAs = relations.filter(n => n.relationType === 'same-as' && spans(n));
+  const attacks = relations.filter(n => n.relationType !== 'same-as' && n.relationType !== 'answers' && spans(n));
+  /* une stance sur une relation déjà montrée au milieu n'est pas répétée */
+  const shown = [...sameAs, ...attacks].map(refOf);
+  const stances = stancesAsOf(state, date).filter(s =>
+    s.locutor.space !== s.target.space && !shown.some(r => sameRef(r, s.target)));
+  return { sameAs, attacks, stances };
+}
+
+/* Les nœuds visés par une attaque (undercut, rebut, undermine) : c'est le
+   dernier membre de la relation. Sert à marquer la cible dans le graphe. */
+function attackedNodes(state, date) {
+  const attacked = new Map();
+  for (const node of state.nodes) {
+    if (!isRelation(node) || !existsAt(node, date)) continue;
+    const info = RELATION_TYPES[node.relationType] || {};
+    if (!info.attack) continue;
+    const target = node.members[node.members.length - 1];
+    const key = refKey(target);
+    if (!attacked.has(key)) attacked.set(key, []);
+    attacked.get(key).push(node);
+  }
+  return attacked;
 }
 
 /* --- décompte des positions -------------------------------------- */
 
-function identityTally(state, date) {
+function sameAsTally(state, date) {
   return state.nodes
-    .filter(n => isRelation(n) && n.relationType === 'identity' && n.date <= date)
+    .filter(n => isRelation(n) && n.relationType === 'same-as' && existsAt(n, date))
     .map(relation => {
       const holders = latestStancePerLocutor(state, refOf(relation), date);
-      const locutors = state.nodes.filter(n => n.type === 'locutor');
+      const locutors = state.nodes.filter(n => n.type === 'locutor' && existsAt(n, date));
       return {
         relation,
         holders,
@@ -482,30 +531,25 @@ function identityTally(state, date) {
     });
 }
 
-/* Le modèle ne relie pas une réponse à sa question : le prototype regroupe
-   les questions par texte identique et prend, dans chaque espace, les
-   phrases qui y sont tenues. C'est une commodité d'affichage, pas une
-   arête du modèle. */
+/* Les questions et leurs réponses, lues dans les relations answers :
+   members = [réponse, question]. Aucun regroupement par texte. */
 function questionView(state, date) {
-  const questions = state.nodes.filter(n => n.type === 'statement' && n.kind === 'question' && n.date <= date);
-  const groups = new Map();
-  for (const q of questions) {
-    const key = q.text.trim().toLowerCase();
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(q);
-  }
-  return [...groups.values()].map(qs => ({
-    text: qs[0].text,
-    spaces: qs.map(q => q.space),
-    answers: state.nodes
-      .filter(n => n.type === 'statement' && n.kind !== 'question' && qs.some(q => q.space === n.space))
-      .filter(n => n.date <= date)
-      .map(n => ({
-        node: n,
-        holders: latestStancePerLocutor(state, refOf(n), date),
-        agree: latestStancePerLocutor(state, refOf(n), date).filter(s => s.kind === 'agree'),
-      })),
-  }));
+  const questions = state.nodes
+    .filter(n => n.type === 'statement' && n.kind === 'question' && existsAt(n, date));
+  return questions.map(question => {
+    const qref = refOf(question);
+    const answers = state.nodes
+      .filter(n => isRelation(n) && n.relationType === 'answers' && existsAt(n, date))
+      .filter(n => sameRef(n.members[1], qref) && n.members[0].space === question.space)
+      .map(relation => {
+        const answer = nodeByRef(state, relation.members[0]);
+        if (!answer) return null;
+        const holders = latestStancePerLocutor(state, refOf(answer), date);
+        return { relation, node: answer, holders, agree: holders.filter(s => s.kind === 'agree') };
+      })
+      .filter(Boolean);
+    return { question, answers };
+  });
 }
 
 /* --- le réducteur ------------------------------------------------- */
@@ -526,8 +570,8 @@ function reduce(state, action) {
       return { ...state, ui: { ...state.ui, selected: action.ref || null } };
     case 'stance':
       return addStance(state, action);
-    case 'assertIdentity':
-      return assertIdentity(state, action);
+    case 'assertSameAs':
+      return assertSameAs(state, action);
     case 'addStatement':
       return addStatement(state, action);
     case 'addRelation':
@@ -587,13 +631,13 @@ function addRelation(state, input) {
   };
 }
 
-/* Un rattachement : une relation identity dans mon espace, tenue par ma
-   stance agree datée. Aucun objet dédié. */
-function assertIdentity(state, input) {
+/* Un rattachement n'est pas un objet : c'est une stance sur une relation
+   same-as. La relation vit dans l'espace de qui la pose. */
+function assertSameAs(state, input) {
   const by = input.by;
   const space = input.space || by.space;
   const id = input.id || 'N' + state.nextId;
-  const relation = { id, space, type: 'relation', relationType: 'identity',
+  const relation = { id, space, type: 'relation', relationType: 'same-as',
                      members: input.members, date: input.date || state.asOf };
   if (!input.members || input.members.length !== 2) return state;
   if (input.members.some(m => !nodeByRef(state, m))) return state;
@@ -624,38 +668,42 @@ const STEPS = [
   },
   {
     title: 'J’affirme que nos deux phrases n’en font qu’une',
-    watch: 'Une identité apparaît au milieu, posée par moi et datée du 20 novembre. Dans ma lecture, les deux phrases se confondent ; chez Bruno, rien ne bouge : il n’a rien accepté.',
+    watch: 'Une relation same-as apparaît au milieu, datée du 20 novembre, et ma stance « pour » est ce qui la tient : l’acte de rattachement n’est pas un objet, c’est cette stance. Dans ma lecture, les deux phrases se confondent ; chez Bruno, rien ne bouge.',
     actions: [
-      { type: 'assertIdentity', id: 'N_me_identity1', by: ref('SP_me', 'L_me'), space: 'SP_me',
+      { type: 'assertSameAs', id: 'N_me_sameas1', by: ref('SP_me', 'L_me'), space: 'SP_me',
         members: [ref('SP_me', 'N_me_m1'), ref('SP_bruno', 'N_b_b1')],
         date: '2026-11-20', source: 'lecture du fil r/france' },
     ],
   },
   {
     title: 'Bruno refuse ce rattachement',
-    watch: 'Son refus est une stance datée sur la relation d’identité, pas sur les phrases. Ma lecture garde la couture, la sienne n’en a aucune : personne n’a raison, et le décompte affiche l’opposition.',
+    watch: 'Son refus est une stance datée sur la relation same-as, pas sur les phrases. Ma lecture garde la couture, la sienne n’en a aucune : personne n’a raison, et le décompte affiche l’opposition.',
     actions: [
-      { type: 'stance', id: 'T_b_identity1', locutor: ref('SP_bruno', 'L_bruno'),
-        target: ref('SP_me', 'N_me_identity1'), kind: 'disagree', date: '2026-11-21',
+      { type: 'stance', id: 'T_b_sameas1', locutor: ref('SP_bruno', 'L_bruno'),
+        target: ref('SP_me', 'N_me_sameas1'), kind: 'disagree', date: '2026-11-21',
         source: '« ce n’est pas la même chose de dire marqué et non neutre »' },
     ],
   },
   {
     title: 'Bruno attaque l’inférence, pas les phrases',
-    watch: 'L’objection tombe sur la relation de conséquence « donc », pas sur ses extrémités. Une relation est un nœud : elle s’attaque comme une phrase, et ma phrase et la sienne restent intactes.',
+    watch: 'L’objection de Bruno est une phrase dans son espace, reliée à mon inférence par une relation undercut ; sa stance dit seulement qu’il tient ce lien. L’inférence et ses extrémités ne sont pas touchées : trois nœuds de son côté, aucun des miens modifié.',
     actions: [
-      { type: 'stance', id: 'T_b_consequence1', locutor: ref('SP_bruno', 'L_bruno'),
-        target: ref('SP_me', 'N_me_r1'), kind: 'critical', date: '2026-11-22',
+      { type: 'addStatement', id: 'N_b_objection1', space: 'SP_bruno', kind: 'assertion', date: '2026-11-22',
+        text: 'La marque idéologique n’entraîne pas l’interdiction de financer : le pas « donc » ne tient pas.' },
+      { type: 'addRelation', id: 'N_b_undercut1', space: 'SP_bruno', relationType: 'undercut', date: '2026-11-22',
+        members: [ref('SP_bruno', 'N_b_objection1'), ref('SP_me', 'N_me_r1')] },
+      { type: 'stance', id: 'T_b_undercut1', locutor: ref('SP_bruno', 'L_bruno'),
+        target: ref('SP_bruno', 'N_b_undercut1'), kind: 'agree', date: '2026-11-22',
         source: '« la marque idéologique n’entraîne pas l’interdiction de financer »' },
     ],
   },
   {
     title: 'Un ajout après la couture',
-    watch: 'Bruno précise sa phrase le 25 novembre, après la photo du 20, et la rattache à une reformulation. L’ajout reste de son côté : la couture ne l’a pas vu, et la divergence se voit — lui joint deux nœuds, moi deux autres. Reprendre une photo aujourd’hui le ferait entrer.',
+    watch: 'Bruno précise sa phrase le 25 novembre, après la photo du 20, et la rattache à une reformulation par une same-as. L’ajout reste de son côté : la couture ne l’a pas vu, et la divergence se voit — lui joint deux nœuds, moi deux autres. Reprendre une photo aujourd’hui le ferait entrer.',
     actions: [
       { type: 'addStatement', id: 'N_b_b4', space: 'SP_bruno', kind: 'assertion', date: '2026-11-25',
         text: '« Idéologiquement marqué » supposerait une intention ; je parle d’un contenu.' },
-      { type: 'assertIdentity', id: 'N_b_identity2', by: ref('SP_bruno', 'L_bruno'), space: 'SP_bruno',
+      { type: 'assertSameAs', id: 'N_b_sameas2', by: ref('SP_bruno', 'L_bruno'), space: 'SP_bruno',
         members: [ref('SP_bruno', 'N_b_b1'), ref('SP_bruno', 'N_b_b4')],
         date: '2026-11-25', source: 'précision après coup' },
     ],
@@ -715,14 +763,15 @@ function layoutSpace(nodes) {
   const statements = nodes.filter(n => n.type === 'statement');
   const relations = nodes.filter(n => n.type === 'relation');
   const locutors = nodes.filter(n => n.type === 'locutor');
+  const boxed = relations.filter(r => r.relationType !== 'answers');
   let y = 16;
   for (const statement of statements) {
-    const lines = wrap(statement.text, 27).slice(0, 4);
+    const lines = wrap(statement.text, 26).slice(0, 4);
     const h = 22 + lines.length * 14;
-    pos[statement.id] = { x: 78, y, w: 186, h, lines };
-    y += h + 20;
+    pos[statement.id] = { x: 78, y, w: 182, h, lines };
+    y += h + 26;
   }
-  for (const relation of relations) {
+  for (const relation of boxed) {
     const members = relation.members
       .filter(m => m.space === relation.space)
       .map(m => pos[m.id])
@@ -730,9 +779,9 @@ function layoutSpace(nodes) {
     const centre = members.length
       ? members.reduce((acc, p) => acc + p.y + p.h / 2, 0) / members.length
       : y;
-    pos[relation.id] = { x: 292, y: Math.max(8, centre - 19), w: 70, h: 38 };
+    pos[relation.id] = { x: 302, y: Math.max(8, centre - 21), w: 66, h: 42 };
   }
-  const placed = relations.map(r => pos[r.id]).sort((a, b) => a.y - b.y);
+  const placed = boxed.map(r => pos[r.id]).sort((a, b) => a.y - b.y);
   for (let i = 1; i < placed.length; i += 1) {
     const previous = placed[i - 1];
     if (placed[i].y < previous.y + previous.h + 8) placed[i].y = previous.y + previous.h + 8;
@@ -743,23 +792,25 @@ function layoutSpace(nodes) {
   const bottoms = [
     y,
     ...locutors.map((_, i) => 42 + i * 62 + 24),
-    ...relations.map(r => pos[r.id].y + 38),
+    ...boxed.map(r => pos[r.id].y + 42),
   ];
   return { pos, height: Math.max(...bottoms) + 18 };
 }
 
 function drawSpace(spaceId) {
-  const nodes = spaceNodes(state, spaceId);
+  const nodes = spaceNodes(state, spaceId, state.asOf);
   const { pos, height } = layoutSpace(nodes);
-  const width = 368;
+  const width = 376;
   const date = state.asOf;
   const marks = postSeamKeys(state, ref('SP_me', 'L_me'), date);
+  const attacks = attackedNodes(state, date);
   const arrowId = 'arrow-' + spaceId;
   const parts = [];
   parts.push(`<defs><marker id="${arrowId}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b3bccb"/></marker></defs>`);
 
-  /* liens des relations vers leurs membres, conclusion en dernier */
-  for (const relation of nodes.filter(n => n.type === 'relation')) {
+  /* liens des relations vers leurs membres, conclusion en dernier ;
+     un membre d'un autre espace sort par le bord du panneau */
+  for (const relation of nodes.filter(n => n.type === 'relation' && n.relationType !== 'answers')) {
     const rp = pos[relation.id];
     if (!rp) continue;
     relation.members.forEach((member, index) => {
@@ -771,6 +822,24 @@ function drawSpace(spaceId) {
       parts.push(`<path class="edge rel" d="M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}"${isConclusion ? ` marker-end="url(#${arrowId})"` : ''}/>`);
       if (isConclusion) parts.push(`<text class="seam-arrow-label" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}">donc</text>`);
     });
+  }
+
+  /* les relations answers : un crochet discret et une pastille, qui est le nœud */
+  for (const relation of nodes.filter(n => n.type === 'relation' && n.relationType === 'answers')) {
+    const answer = pos[relation.members[0].id];
+    const question = pos[relation.members[1].id];
+    if (!answer || !question) continue;
+    const ay = answer.y + answer.h / 2;
+    const qy = question.y + question.h / 2;
+    const bx = 282;
+    parts.push(`<path class="answers-line" d="M${answer.x + answer.w},${ay} H ${bx} V ${qy} H ${question.x + question.w}"/>`);
+    const key = refKey(refOf(relation));
+    const selected = state.ui.selected && refKey(state.ui.selected) === key;
+    const cy = (ay + qy) / 2;
+    parts.push(`<g class="node-g" data-node="${key}">
+      <rect class="answers-chip" x="${bx - 18}" y="${cy - 7}" width="36" height="14" rx="7"${selected ? ' stroke="#2f5fd0" stroke-width="2"' : ''}/>
+      <text class="answers-chip-text" x="${bx}" y="${cy + 2.5}">answers</text>
+    </g>`);
   }
 
   /* stances tenues depuis ce même espace, sur des nœuds du même espace */
@@ -823,6 +892,7 @@ function drawSpace(spaceId) {
       parts.push(`<g class="node-g" data-node="${key}">
         <rect class="stmt-box${isQuestion ? ' question' : ''}${afterSeam ? ' post' : ''}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="8"${outline}/>
         <text class="stmt-kind" x="${p.x + 8}" y="${p.y + 11}">${isQuestion ? 'question' : 'phrase'}${afterSeam ? ' · après la couture' : ''}</text>
+        ${(attacks.get(key) || []).length ? `<circle cx="${p.x + p.w - 8}" cy="${p.y + 9}" r="4" fill="#6b3fa0"><title>attaquée par ${esc((attacks.get(key) || []).map(r => relationInfo(r).label).join(', '))}</title></circle>` : ''}
         ${p.lines.map((line, i) => `<text class="stmt-text" x="${p.x + 8}" y="${p.y + 25 + i * 14}">${esc(line)}</text>`).join('')}
       </g>`);
       continue;
@@ -830,12 +900,16 @@ function drawSpace(spaceId) {
     /* relation */
     const afterSeam = marks.has(key);
     const info = relationInfo(node);
-    const contested = outsideStances(state, refOf(node), date);
+    const attacksOnIt = attacks.get(key) || [];
+    const outside = node.members.filter(m => m.space !== node.space).map(m => spaceById(state, m.space).name);
     parts.push(`<g class="node-g" data-node="${key}">
-      <rect class="rel-box${afterSeam ? ' post' : ''}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="7"${outline}/>
-      <text class="rel-text" x="${p.x + p.w / 2}" y="${p.y + 16}">${esc(info.label)}</text>
-      <text class="rel-arity" x="${p.x + p.w / 2}" y="${p.y + 28}">${node.members.length} membres</text>
-      ${contested.length ? `<circle cx="${p.x + p.w - 7}" cy="${p.y + 7}" r="4" fill="#6b3fa0"><title>contestée par ${esc(contested.map(s => nameOfRef(state, s.locutor)).join(', '))}</title></circle>` : ''}
+      <rect class="rel-box${afterSeam ? ' post' : ''}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="7"${outline}>
+        ${outside.length ? `<title>un membre est dans ${esc(outside.join(', '))} : la relation franchit la frontière</title>` : ''}
+      </rect>
+      <text class="rel-text" x="${p.x + p.w / 2}" y="${p.y + 15}">${esc(info.label)}</text>
+      <text class="rel-arity" x="${p.x + p.w / 2}" y="${p.y + 26}">${node.members.length} membres</text>
+      ${outside.length ? `<text class="rel-arity" x="${p.x + p.w / 2}" y="${p.y + 36}">↗ hors espace</text>` : ''}
+      ${attacksOnIt.length ? `<circle cx="${p.x + p.w - 7}" cy="${p.y + 7}" r="4" fill="#6b3fa0"><title>attaquée par ${esc(attacksOnIt.map(r => short(relationPhrase(state, r), 70)).join(', '))}</title></circle>` : ''}
     </g>`);
   }
 
@@ -854,11 +928,17 @@ function renderSpace(spaceId, elementId, title, subtitle, note) {
 
 function renderSeamPanel() {
   const date = state.asOf;
-  const { identities, stances } = crossings(state, date);
+  const { sameAs, attacks, stances } = crossings(state, date);
   const showNodes = state.ui.interconnected;
   const blocks = [];
 
-  for (const relation of identities) {
+  const card = node => `<div class="ref-card${showNodes ? ' muted' : ''}">
+      <span class="where">${esc(spaceById(state, node.space).name)}</span>
+      ${showNodes ? esc(node.text || relationPhrase(state, node))
+        : esc(short(node.text || relationPhrase(state, node), 52))}
+    </div>`;
+
+  for (const relation of sameAs) {
     const members = relation.members.map(m => nodeByRef(state, m)).filter(Boolean);
     const mine = members.find(m => m.space === 'SP_me');
     const theirs = members.find(m => m.space !== 'SP_me');
@@ -866,17 +946,13 @@ function renderSeamPanel() {
     const proposer = holders.find(h => h.kind === 'agree');
     const seam = { relation, stance: proposer };
     const after = proposer ? postSeam(state, seam, date) : { nodes: [] };
-    const card = node => `<div class="ref-card${showNodes ? ' muted' : ''}">
-        <span class="where">${esc(spaceById(state, node.space).name)}</span>
-        ${showNodes ? esc(node.text || relationPhrase(state, node))
-          : esc(short(node.text || relationPhrase(state, node), 52))}
-      </div>`;
     blocks.push(`<div class="seam-block">
       <div class="seam-cap"><strong>${esc(proposer ? nameOfRef(state, proposer.locutor) : 'Quelqu’un')}</strong>
-        affirme que ces deux phrases n’en font qu’une, le ${esc(fmtDate(relation.date))}.</div>
+        tient cette same-as depuis le ${esc(fmtDate(proposer ? proposer.date : relation.date))} :
+        c’est sa stance qui fait le rattachement, pas un objet à part.</div>
       ${mine ? card(mine) : ''}
       <div class="seam-link">
-        <span class="rel-chip">${esc(relationInfo(relation).label)}</span>
+        <span class="rel-chip">${esc(relationInfo(relation).label)} <span class="muted">· ${esc(fmtDate(relation.date))}</span></span>
         <div class="seam-stances">${holders.map(h => `<span><span class="who">${esc(nameOfRef(state, h.locutor))}</span>
           <span class="${h.kind}"> · ${esc(STANCE_FR[h.kind])}</span>
           <span class="when"> · ${esc(fmtDate(h.date))}</span></span>`).join('')}</div>
@@ -887,6 +963,30 @@ function renderSeamPanel() {
     </div>`);
   }
 
+  /* une attaque est un nœud de l'espace de celui qui objecte, et une
+     relation undercut dont le dernier membre est la cible */
+  for (const relation of attacks) {
+    const objection = nodeByRef(state, relation.members[0]);
+    const target = nodeByRef(state, relation.members[relation.members.length - 1]);
+    if (!objection || !target) continue;
+    const holders = latestStancePerLocutor(state, refOf(relation), date);
+    const author = holders.find(h => h.kind === 'agree');
+    blocks.push(`<div class="seam-block cross">
+      <div class="seam-cap"><strong>${esc(author ? nameOfRef(state, author.locutor) : 'Quelqu’un')}</strong>
+        attaque un nœud de ${esc(spaceById(state, target.space).name)}, le ${esc(fmtDate(relation.date))}.</div>
+      ${card(objection)}
+      <div class="seam-link">
+        <span class="rel-chip">${esc(relationInfo(relation).label)} <span class="muted">· ${esc(fmtDate(relation.date))}</span></span>
+        <div class="seam-stances">${holders.map(h => `<span><span class="who">${esc(nameOfRef(state, h.locutor))}</span>
+          <span class="${h.kind}"> · ${esc(STANCE_FR[h.kind])}</span>
+          <span class="when"> · ${esc(fmtDate(h.date))}</span></span>`).join('') || '<span class="small muted">personne ne la tient</span>'}</div>
+      </div>
+      ${card(target)}
+      <div class="small muted" style="margin-top:6px">La cible est l’inférence, pas ses extrémités : les deux phrases qu’elle relie restent intactes.</div>
+      ${author && author.source ? `<div class="small muted" style="margin-top:4px">source : ${esc(author.source)}</div>` : ''}
+    </div>`);
+  }
+
   for (const stance of stances) {
     const target = nodeByRef(state, stance.target);
     if (!target) continue;
@@ -894,13 +994,12 @@ function renderSeamPanel() {
     if (!current || current.id !== stance.id) continue;
     blocks.push(`<div class="seam-block cross">
       <div class="seam-cap"><strong>${esc(nameOfRef(state, stance.locutor))}</strong>
-        ${stance.kind === 'critical' ? 'attaque' : esc(STANCE_FR[stance.kind])} un nœud de ${esc(spaceById(state, target.space).name)}, le ${esc(fmtDate(stance.date))}.</div>
+        ${esc(STANCE_FR[stance.kind])} un nœud de ${esc(spaceById(state, target.space).name)}, le ${esc(fmtDate(stance.date))}.</div>
       <div class="ref-card muted">
         <span class="where">${esc(kindOfNode(target))} · ${esc(spaceById(state, target.space).name)}</span>
         ${target.text ? esc(short(target.text, 70)) : esc(relationPhrase(state, target))}
       </div>
       ${stance.source ? `<div class="small muted" style="margin-top:5px">source : ${esc(stance.source)}</div>` : ''}
-      <div class="small muted" style="margin-top:5px">La cible est un nœud comme un autre : l’attaque porte sur ${target.type === 'relation' ? 'la relation, pas sur ses extrémités' : 'ce nœud'}.</div>
     </div>`);
   }
 
@@ -931,16 +1030,16 @@ function renderReadings() {
   const bruno = ref('SP_bruno', 'L_bruno');
   const mine = clustersAt(state, me, date);
   const his = clustersAt(state, bruno, date);
-  const seams = identitySeams(state, me, date);
+  const seams = sameAsSeams(state, me, date);
 
   el('readings').innerHTML = `
     <div class="card">
       <p class="small" style="margin:0 0 8px">Clusters calculés à la date du ${esc(fmtDate(date))}, jamais stockés. Un cluster affiché ici est une lecture, pas un état du monde.</p>
       <p class="small" style="margin:8px 0 4px"><strong>Ma lecture</strong></p>
-      ${mine.map(c => clusterCard(state, me, c)).join('') || '<p class="small muted" style="margin:0">Aucun nœud joint : je ne tiens aucune identité à cette date.</p>'}
+      ${mine.map(c => clusterCard(state, me, c)).join('') || '<p class="small muted" style="margin:0">Aucun nœud joint : je ne tiens aucune same-as à cette date.</p>'}
       <p class="small" style="margin:12px 0 4px"><strong>La lecture de Bruno</strong>
         <span class="muted">(${his.length} cluster${his.length > 1 ? 's' : ''})</span></p>
-      ${his.map(c => clusterCard(state, bruno, c)).join('') || `<p class="small muted" style="margin:0">Rien n’est joint chez lui. ${seams.length ? 'Il a refusé le rattachement, et son refus ne m’empêche pas de le tenir.' : ''}</p>`}
+      ${his.map(c => clusterCard(state, bruno, c)).join('') || `<p class="small muted" style="margin:0">Rien n’est joint chez lui. ${seams.length ? 'Il a refusé la same-as, et son refus ne m’empêche pas de la tenir.' : ''}</p>`}
       <p class="small muted" style="margin:10px 0 0">Ce qui apparaît en sourdine n’est pas dans mon espace : c’est un nœud de l’autre côté de la couture.</p>
     </div>`;
 }
@@ -949,16 +1048,16 @@ function renderReadings() {
 
 function renderPositions() {
   const date = state.asOf;
-  const identities = identityTally(state, date);
+  const sameAs = sameAsTally(state, date);
   const questions = questionView(state, date);
-  const locutors = state.nodes.filter(n => n.type === 'locutor');
+  const locutors = state.nodes.filter(n => n.type === 'locutor' && existsAt(n, date));
 
-  const identityRows = identities.map(({ relation, holders, silent }) => {
+  const sameAsRows = sameAs.map(({ relation, holders, silent }) => {
     const cells = holders.map(h => `<div><span class="${h.kind}">${esc(STANCE_FR[h.kind])}</span> — ${esc(nameOfRef(state, h.locutor))}
       <span class="muted small">${esc(fmtDate(h.date))}</span></div>`).join('');
     const members = relation.members.map(m => nodeByRef(state, m)).filter(Boolean);
     return `<tr>
-      <td><span class="pill">identité</span> <span class="muted small">${esc(fmtDate(relation.date))}</span>
+      <td><span class="pill">same-as</span> <span class="muted small">${esc(fmtDate(relation.date))}</span>
         ${members.map(m => `<div class="small">« ${esc(short(m.text || relationPhrase(state, m), 52))} »</div>`).join('')}</td>
       <td class="small">${cells || '<span class="muted">personne</span>'}</td>
       <td class="small">${silent.map(l => esc(l.name)).join(', ') || '—'}</td>
@@ -966,22 +1065,20 @@ function renderPositions() {
     </tr>`;
   }).join('');
 
-  const questionBlocks = questions.map(group => `
-    <p class="small" style="margin:10px 0 4px"><strong>${esc(group.text)}</strong></p>
-    <table><thead><tr><th>Espace</th><th>Phrases posées autour de cette question</th></tr></thead><tbody>
-      ${group.spaces.map(spaceId => {
-        const answers = group.answers.filter(a => a.node.space === spaceId);
-        return `<tr><td class="small">${esc(spaceById(state, spaceId).name)}</td>
-          <td class="small">${answers.map(a => `${esc(short(a.node.text, 58))}
-            ${a.agree.length ? `<span class="muted">— tenue par ${esc(a.agree.map(s => nameOfRef(state, s.locutor)).join(', '))}</span>` : '<span class="muted">— tenue par personne</span>'}`).join('<br>') || '<span class="muted">—</span>'}</td></tr>`;
-      }).join('')}
-    </tbody></table>
-    <p class="small muted" style="margin:4px 0 0">Le modèle ne relie pas une phrase à sa question : ce tableau regroupe par espace et par texte de question, c’est une commodité d’affichage.</p>`).join('');
+  const questionBlocks = questions.map(({ question, answers }) => `
+    <p class="small" style="margin:12px 0 4px"><strong>${esc(question.text)}</strong>
+      <span class="muted small">· ${esc(spaceById(state, question.space).name)} · ${esc(fmtDate(question.date))}</span></p>
+    ${answers.length ? `<table><tbody>${answers.map(a => `<tr>
+        <td class="small">« ${esc(short(a.node.text, 62))} »
+          ${a.agree.length ? `<span class="muted">— tenue par ${esc(a.agree.map(s => nameOfRef(state, s.locutor)).join(', '))}</span>` : '<span class="muted">— tenue par personne</span>'}</td>
+      </tr>`).join('')}</tbody></table>`
+      : '<p class="small muted" style="margin:0">Aucune relation answers ne relie de réponse à cette question.</p>'}`).join('');
 
   el('positions').innerHTML = `
-    <p class="small" style="margin:0 0 6px">Les identités : qui les tient, qui les refuse, qui se tait. Aucun verdict.</p>
-    ${identities.length ? `<table><thead><tr><th>Identité</th><th>Positions</th><th>Silences</th><th></th></tr></thead>
-      <tbody>${identityRows}</tbody></table>` : '<p class="small muted" style="margin:0">Aucune identité posée à cette date.</p>'}
+    <p class="small" style="margin:0 0 6px">Les same-as : qui les tient, qui les refuse, qui se tait. Aucun verdict.</p>
+    ${sameAs.length ? `<table><thead><tr><th>Same-as</th><th>Positions</th><th>Silences</th><th></th></tr></thead>
+      <tbody>${sameAsRows}</tbody></table>` : '<p class="small muted" style="margin:0">Aucune same-as posée à cette date.</p>'}
+    <p class="small" style="margin:16px 0 0">Les questions et leurs réponses, lues dans les relations <code>answers</code> (membres <code>[réponse, question]</code>) :</p>
     ${questionBlocks}
     <p class="small muted" style="margin:9px 0 0">Locutors du catalogue : ${locutors.map(l => esc(l.name)).join(', ')}. Aucune colonne ne dit qui a raison.</p>`;
 }
@@ -989,9 +1086,10 @@ function renderPositions() {
 /* --- actions libres ----------------------------------------------- */
 
 function renderActions() {
-  const locutors = state.nodes.filter(n => n.type === 'locutor');
-  const targets = state.nodes.filter(n => n.type !== 'locutor');
-  const statements = state.nodes.filter(n => n.type === 'statement');
+  const date = state.asOf;
+  const locutors = state.nodes.filter(n => n.type === 'locutor' && existsAt(n, date));
+  const targets = state.nodes.filter(n => n.type !== 'locutor' && existsAt(n, date));
+  const statements = state.nodes.filter(n => n.type === 'statement' && existsAt(n, date));
   el('actions').innerHTML = `
     <div class="row">
       <div><label for="stLocutor">Locutor</label>
@@ -1004,19 +1102,19 @@ function renderActions() {
       <div><label>&nbsp;</label><button class="primary" id="addStance">Prendre position</button></div>
     </div>
     <div class="row" style="margin-top:14px">
-      <div><label for="idLeft">Affirmer une identité — phrase</label>
+      <div><label for="idLeft">Affirmer une same-as — phrase</label>
         <select id="idLeft">${statements.map(n => `<option value="${refKey(refOf(n))}">${esc(nodeLabel(n))}</option>`).join('')}</select></div>
       <div><label for="idRight">et phrase</label>
         <select id="idRight">${statements.map(n => `<option value="${refKey(refOf(n))}">${esc(nodeLabel(n))}</option>`).join('')}</select></div>
       <div><label for="idDate">Date</label><input id="idDate" type="date" value="${esc(state.asOf)}"></div>
       <div><label>&nbsp;</label><button class="primary" id="addIdentity">J’affirme qu’elles n’en font qu’une</button></div>
     </div>
-    <p class="small muted" style="margin:10px 0 0">Une relation d’identité est un nœud : on peut ensuite la refuser, la contester, ou reprendre une photo depuis le décompte des positions.</p>`;
+    <p class="small muted" style="margin:10px 0 0">Une same-as est un nœud ; c’est ta stance « pour » qui la tient. On peut ensuite la refuser, ou reprendre une photo depuis le décompte des positions.</p>`;
 
   /* les valeurs des selects sont refaites à chaque rendu des options */
   el('stLocutor').value = refKey(ref('SP_me', 'L_me'));
-  const identityTarget = state.nodes.find(n => n.type === 'relation' && n.relationType === 'identity');
-  if (identityTarget) el('stTarget').value = refKey(refOf(identityTarget));
+  const sameAsTarget = state.nodes.find(n => n.type === 'relation' && n.relationType === 'same-as' && existsAt(n, date));
+  if (sameAsTarget) el('stTarget').value = refKey(refOf(sameAsTarget));
   const mine = statements.filter(n => n.space === 'SP_me' && n.kind !== 'question');
   const others = statements.filter(n => n.space === 'SP_bruno' && n.kind !== 'question');
   if (mine.length) el('idLeft').value = refKey(refOf(mine[0]));
@@ -1039,7 +1137,12 @@ function renderDetail() {
   }
   const node = nodeByRef(state, selected);
   if (!node) {
-    el('detail').innerHTML = '<p class="small muted" style="margin:0">Nœud introuvable à cette date.</p>';
+    el('detail').innerHTML = '<p class="small muted" style="margin:0">Nœud introuvable.</p>';
+    return;
+  }
+  if (!existsAt(node, state.asOf)) {
+    el('detail').innerHTML = `<p class="small muted" style="margin:0">Ce nœud n’existe pas encore à la date de lecture :
+      il est daté du ${esc(fmtDate(node.date))}, la lecture est au ${esc(fmtDate(state.asOf))}.</p>`;
     return;
   }
   const stances = stancesOn(state, refOf(node), state.asOf);
@@ -1049,7 +1152,7 @@ function renderDetail() {
       <div><b>espace</b><span>${esc(node.space)}</span></div>
       <div><b>id</b><span>${esc(node.id)}</span></div>
       <div><b>type</b><span>${esc(node.type)}${node.relationType ? ' · ' + esc(node.relationType) : ''}${node.kind ? ' · ' + esc(node.kind) : ''}</span></div>
-      <div><b>date</b><span>${esc(node.date || '—')}</span></div>
+      <div><b>date (épistémique)</b><span>${esc(node.date || '—')}</span></div>
       ${node.type === 'locutor' ? `<div><b>locutor</b><span>${esc(node.kind)}${node.note ? ' · ' + esc(node.note) : ''}</span></div>` : ''}
       ${node.text ? `<div><b>texte</b><span>${esc(node.text)}</span></div>` : ''}
       ${members.length ? `<div><b>membres</b><span>${members.map(m => `<code>${esc(refKey(m))}</code>`).join(' ')}</span></div>` : ''}
@@ -1058,7 +1161,11 @@ function renderDetail() {
       <table><tbody>${stances.map(s => `<tr><td class="small">${esc(nameOfRef(state, s.locutor))}</td>
         <td class="small ${s.kind}">${esc(STANCE_FR[s.kind])}</td>
         <td class="small muted">${esc(s.date)}${s.source ? ' · ' + esc(s.source) : ''}</td></tr>`).join('')}</tbody></table>` : ''}
-    <p class="small muted" style="margin:8px 0 0">Les identifiants sont ici, pas dans les libellés : un NodeRef est un couple espace + id.</p>`;
+    ${node.relationType === 'same-as' ? `<p class="small" style="margin:10px 0 0">
+      L’acte de rattachement n’est pas un objet : c’est la stance <strong>pour</strong> d’un locutor sur cette relation same-as, datée et sourcée. Un refus est la stance <strong>contre</strong> d’un autre locutor sur le même nœud.</p>` : ''}
+    ${node.type === 'relation' && relationInfo(node).attack ? `<p class="small" style="margin:10px 0 0">
+      Une attaque est un nœud de l’espace de celui qui objecte : la cible est le dernier membre, l’objection le premier. L’inférence visée n’est pas modifiée.</p>` : ''}
+    <p class="small muted" style="margin:8px 0 0">Les identifiants sont ici, pas dans les libellés : un NodeRef est un couple espace + id. Un nœud n’est jamais lu avant sa date.</p>`;
 }
 
 /* --- le fil -------------------------------------------------------- */
@@ -1122,11 +1229,11 @@ function bind() {
     kind: el('stKind').value,
     date: el('stDate').value,
   });
-  const addIdentity = el('addIdentity');
-  if (addIdentity) addIdentity.onclick = () => {
+  const addSameAs = el('addIdentity');
+  if (addSameAs) addSameAs.onclick = () => {
     if (el('idLeft').value === el('idRight').value) return;
     dispatch({
-      type: 'assertIdentity',
+      type: 'assertSameAs',
       by: ref('SP_me', 'L_me'),
       space: 'SP_me',
       members: [parseKey(el('idLeft').value), parseKey(el('idRight').value)],
@@ -1142,7 +1249,7 @@ function bind() {
       kind: 'agree',
       date: state.asOf,
       source: 'photo reprise',
-      note: 'reprendre une photo, c’est reposer la même identité à une date plus récente',
+      note: 'reprendre une photo, c’est reposer la même same-as à une date plus récente',
     });
   });
 }
