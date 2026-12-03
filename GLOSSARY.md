@@ -77,7 +77,8 @@ Attack, after ASPIC+:
 
 - **`rebut`** — 2, [objection, targeted conclusion]. Attacks the conclusion, leaves the inference.
 - **`undercut`** — 2, [objection, targeted inference]. Attacks the step itself, carrying a `fallacy`
-  attribute when one is named.
+  attribute when one is named. The objection's content is a statement of its own; the relation only
+  ties it to the inference.
 - **`undermine`** — 2, [objection, targeted premise]. Attacks a premise.
 
 Order and debate state:
@@ -129,8 +130,11 @@ _Avoid_: sync, federation, merge
 
 ## Time
 
-**Stance date**:
-The only epistemic date. Everything a reader sees is what holds at their reading date; the graph is
-never rewritten.
-_Creating_ a node is not an epistemic act: nodes may carry a creation timestamp for audit, and it
-never decides what a reader sees.
+**Date**:
+The only epistemic dimension, and every node carries one. A stance is dated the day the locutor holds
+it; a statement, a relation and a locutor are dated the day they enter the graph, because none of
+them exists before someone writes it. Reading the graph always means reading it as of a date.
+
+**Reading date**:
+The date at which a reader looks. It fixes what is visible, which cluster holds, and which conflicts
+are decided. No node is ever read before its date.
