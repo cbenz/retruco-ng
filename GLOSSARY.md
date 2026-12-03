@@ -1,15 +1,17 @@
 # Retruco
 
-A contested thread read as a graph of statements held by locutors and linked by relations, where
-each person keeps their own space and where spaces are connected only by personal assertions.
-Design rationale lives in `docs/idea.md` (French).
+A contested thread read as a graph of statements held by locutors and linked by relations, where each
+person keeps their own space and where spaces connect only through personal, dated positions. The
+design rationale lives in `docs/idea.md` (French). The relation catalogue is justified in
+`docs/research/relation-types.md` on branch `research/relation-types` (commit `f4b573b`), which is a
+primary source and is not merged.
 
 ## Nodes
 
-Everything the graph is made of is a **node**. There are four kinds and no others.
+Everything the graph is made of is a node. Four kinds, no others.
 
 **Node**:
-Anything the graph can hold, target, or reference: a statement, a relation, a locutor, a stance.
+Anything the graph can hold, target or reference: a statement, a relation, a locutor, a stance.
 _Avoid_: entity, object, element
 
 **NodeRef**:
@@ -18,12 +20,14 @@ which is what makes spaces comparable at all.
 _Avoid_: link, pointer, edge, foreign key
 
 **Statement**:
-A node that carries a text: a proposition, or a question. It never carries structure.
+A node that carries a text, and nothing else: a proposition, or a question. A question is a
+statement with no truth value; that is the only difference.
 _Avoid_: claim, assertion, proposition-as-node
 
 **Relation**:
 A node that carries structure and no text: a type, an ordered list of members (NodeRefs), and the
-semantics its type gives those members. Arity belongs to the type, not to the node.
+semantics its type gives those members. A relation is a node so that it can be dated, sourced,
+targeted and contested like anything else. Arity belongs to the type.
 _Avoid_: link, edge, connection, arc
 
 **Locutor**:
@@ -32,28 +36,79 @@ A node may exist without one; an unattributed node is a node whose locutor is un
 _Avoid_: author, source, speaker, actor
 
 **Stance**:
-A node where a locutor takes a position on a target node (statement, relation, locutor, or another
-stance). It carries a kind, a date and a source, and it is never rewritten: revising means adding a
-stance.
+A node where a locutor takes a position on a target node. It carries a kind, a date and a source, and
+it is never rewritten: revising means adding a stance.
 _Avoid_: vote, agreement, rating, position
 
-## Positions
+## Stance kinds
 
-**Stance kind**:
-`agree`, `disagree`, `examine` bear on the content of the target. `critical` bears on the validity
-of a relation. `fallacy` bears on the form of the target. Mixing content and form judgements is what
-makes a thread look like a fight when it is only two answers to two different questions.
+Three, and none of them describes an argument. How a position is attacked is a relation, not a
+stance.
+
+**`agree`** — the locutor holds the target.
+**`disagree`** — the locutor rejects the target.
+**`examine`** — the locutor keeps the target without holding or rejecting it.
+
+## Relation types
+
+Fourteen. Each takes its value on one axis and one only.
+
+Vériconditional content:
+
+- **`contradicts`** — 2, [negation, negated]. Cannot both be true, cannot both be false.
+- **`contrary`** — 2, [excluding, excluded]. Cannot both be true, may both be false.
+- **`entails`** — 2, [antecedent, consequent]. The truth of the one necessarily gives the other.
+- **`presupposes`** — 2, [bearer, presupposed]. Taken for granted, survives negation of the bearer.
+- **`same-as`** — 2, [formulation, formulation]. Each entails the other. Asserted by a stance, this is
+  what makes two nodes one for the locutor who asserts it.
+
+Conceptual structure:
+
+- **`specializes`** — 2, [specific, general]. A case of, without implication; read `generalizes` the
+  other way.
+- **`replaces`** — 2, [replacing, replaced]. Takes the other's place in the history of the debate.
+
+Inference:
+
+- **`inference`** — n, [premise+, conclusion], with `scheme` and `defeasible` attributes. The only
+  n-ary type, and the only one carrying a warrant.
+
+Attack, after ASPIC+:
+
+- **`rebut`** — 2, [objection, targeted conclusion]. Attacks the conclusion, leaves the inference.
+- **`undercut`** — 2, [objection, targeted inference]. Attacks the step itself, carrying a `fallacy`
+  attribute when one is named.
+- **`undermine`** — 2, [objection, targeted premise]. Attacks a premise.
+
+Order and debate state:
+
+- **`prefer`** — 2, [preferred, dispreferred]. Decides which conflict wins, without calling the loser
+  false.
+- **`question`** — 2, [demand, target]. Asks what the target rests on, asserts nothing.
+
+Structural link to the question tree:
+
+- **`answers`** — 2, [answer, question]. A statement answering a question. Every statement must
+  answer at least one question, or it is not admissible as a claim. This relation is what makes two
+  spaces comparable.
+
+## What is computed, never stored
 
 **Identity**:
-The relation type asserting that two nodes are one. It is a relation like any other, so it is dated,
-targetable and contestable through stances. The merge is its effect, computed for a reader, never a
-stored object.
-_Avoid_: merge as an entity, deduplication, equivalence (a different type), binding, rattachement
+The act of one locutor holding a `same-as` relation. There is no separate identity type and no merge
+object: a merge is that stance, dated and revocable.
 
 **Cluster**:
-The set of nodes a reader sees as one, computed at read time from the identity relations that reader
-accepts. Never stored, never canonical.
-_Avoid_: merged node, canonical node, union
+The set of nodes a reader sees as one, computed at read time from the `same-as` relations that reader
+holds. Never stored, never canonical.
+
+**Non-encounter**:
+Two statements answering different questions. Computed from `answers`, never a relation: it is the
+diagnosis, not a claim.
+
+**Concession**:
+"yes, but": an `undermine` plus a maintained support. No type, because it is a combination and not a
+relation.
 
 ## Spaces
 
@@ -63,11 +118,19 @@ can live in my space without me becoming their locutor.
 _Avoid_: vision, account, tenant, workspace, layer
 
 **Layer**:
-A dated snapshot of an interconnection: the set of nodes a space exposes at that date and the nodes
-it fetches from others. It has a date, not a locutor.
-_Avoid_: view, filter, projection (those are computed), permission set
+A dated snapshot of an interconnection: the nodes a space exposes at that date and the nodes it
+fetches from others. It has a date, not a locutor.
+_Avoid_: view, filter, projection, permission set
 
 **Interconnection**:
-The computed state where two spaces see each other's nodes through NodeRefs and identity relations.
+The computed state where two spaces see each other's nodes through NodeRefs and `same-as` relations.
 Nodes coming from another space are shown muted, outside the reader's own space.
 _Avoid_: sync, federation, merge
+
+## Time
+
+**Stance date**:
+The only epistemic date. Everything a reader sees is what holds at their reading date; the graph is
+never rewritten.
+_Creating_ a node is not an epistemic act: nodes may carry a creation timestamp for audit, and it
+never decides what a reader sees.
