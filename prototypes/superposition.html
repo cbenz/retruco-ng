@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>PROTOTYPE — superposer deux couches (ticket #3)</title>
+<style>
+  :root { --ink:#14181f; --muted:#6b7280; --line:#d8dde5; --accent:#2f5fd0;
+          --agree:#1a7f4b; --disagree:#b3261e; --examine:#8a6d1f; --critical:#6b3fa0; --fallacy:#8b4513;
+          --seam:#7b8aa8; --own:#2f5fd0; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 24px 90px; font:15.5px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:#fbfbfc; }
+  h1 { font-size:21px; margin:0 0 6px; }
+  h2 { font-size:12.5px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:26px 0 9px; }
+  button { font:inherit; font-size:13px; padding:5px 11px; border:1px solid var(--line); background:#fff;
+           border-radius:8px; cursor:pointer; color:var(--ink); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.mini { font-size:11.5px; padding:2px 8px; border-radius:999px; }
+  select, input { font:inherit; font-size:13px; padding:5px 7px; border:1px solid var(--line); border-radius:7px;
+                  background:#fff; max-width:100%; }
+  label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);
+          margin:9px 0 3px; }
+  .banner { display:inline-block; margin-bottom:12px; padding:3px 10px; border-radius:999px; background:#fff3cd;
+            color:#7a5b00; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+  .lead { max-width:82ch; color:#333; margin:0 0 6px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:22px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:13px 15px; }
+  .muted { color:var(--muted); } .small { font-size:12.5px; }
+  code { background:#f1f3f6; padding:1px 4px; border-radius:4px; font-size:12px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; margin:14px 0 4px; }
+  .controls > div { display:flex; flex-direction:column; }
+  .controls select, .controls input { min-width:170px; }
+  .layers { display:grid; grid-template-columns:minmax(0,1fr) 232px minmax(0,1fr); gap:12px; align-items:start; }
+  .layer-head { margin:0 0 8px; display:flex; flex-direction:column; }
+  .layer-head strong { font-size:13.5px; }
+  .node { border:1px solid var(--line); border-radius:9px; padding:9px 11px; margin-bottom:8px; background:#fff; }
+  .node.foreign { border:2px dashed var(--seam); background:#fcfdff; }
+  .node.foreign.held { border-color:var(--own); background:#f7f9ff; }
+  .node.relation { background:#f7f9ff; }
+  .node.foreign.relation { background:#fbfbff; }
+  .node-head { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+  .node .id { font-size:11px; color:var(--muted); letter-spacing:.03em; }
+  .badge { font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; padding:1px 7px; border-radius:999px;
+           background:#eef1f6; color:#4b5563; }
+  .badge.ghost { background:#fff; border:1px dashed var(--seam); color:var(--seam); }
+  .badge.held { background:#e8eefc; color:var(--own); }
+  .node .txt { font-size:14px; margin-top:3px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .chip { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; padding:1px 8px; border-radius:999px;
+          border:1px solid currentColor; background:#fff; cursor:pointer; }
+  .chip.contested { outline:2px solid var(--disagree); outline-offset:1px; }
+  .agree { color:var(--agree); } .disagree { color:var(--disagree); } .examine { color:var(--examine); }
+  .critical { color:var(--critical); } .fallacy { color:var(--fallacy); }
+  .post-seam { margin-top:7px; padding:6px 8px; border-left:3px solid var(--seam); background:#f4f6fa;
+               border-radius:0 7px 7px 0; }
+  .post-seam .label { display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em;
+                      color:var(--seam); margin-bottom:4px; }
+  .seam { display:flex; flex-direction:column; gap:8px; }
+  .seam-card { border:1px solid var(--line); border-radius:9px; padding:9px 10px; background:#fff; }
+  .seam-card .who { font-size:12px; }
+  .seam-card .pair { font-size:12.5px; margin:2px 0 4px; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600;
+          text-transform:uppercase; letter-spacing:.04em; }
+  .pill.proposé { background:#fff4d6; color:#8a6d1f; }
+  .pill.accepté { background:#e3f4ea; color:var(--agree); }
+  .pill.refusé { background:#fbe6e4; color:var(--disagree); }
+  .pill.replaced { background:#eef1f6; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th, td { text-align:left; padding:4px 5px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:11.5px; }
+  .kv { font-size:12.5px; }
+  .kv > div { display:flex; gap:8px; margin:3px 0; }
+  .kv b { min-width:96px; color:var(--muted); font-weight:600; }
+  .side .card { margin-bottom:12px; }
+  .side h2 { margin-top:20px; }
+  .steps { display:flex; flex-direction:column; gap:8px; }
+  .step { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border:1px solid var(--line);
+          border-radius:8px; background:#fff; }
+  .step.done { background:#f4f7ff; }
+  .step .n { color:var(--muted); font-size:12px; min-width:1.1em; }
+  .step .txt { flex:1; font-size:13px; }
+  .tabs { display:flex; gap:6px; border-bottom:1px solid var(--line); margin:10px 0 12px; flex-wrap:wrap; }
+  .tabs button { border:0; background:none; padding:7px 11px; font-size:13px; cursor:pointer;
+                 color:var(--muted); border-bottom:2px solid transparent; border-radius:0; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  .row { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-top:6px; }
+  .row > div { display:flex; flex-direction:column; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; margin-top:4px; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .sample { width:18px; height:12px; border-radius:3px; display:inline-block; }
+  @media (max-width: 1100px) {
+    .grid, .layers { grid-template-columns:minmax(0,1fr); }
+  }
+</style>
+
+<h1>Ticket #3 — superposition de deux couches</h1>
+<p class="banner">Prototype jetable — jamais en production</p>
+<p class="lead">
+  <strong>La question.</strong> À quoi ressemble une connexion entre deux visions quand elle n'est faite
+  que de rattachements personnels ? Un <code>NodeMerge</code> est une affirmation datée : « mon nœud et
+  le tien n'en font qu'un ». Elle n'est pas canonique, elle se refuse, et elle ne joint les deux nœuds
+  que <em>tels qu'ils sont à cet instant</em>.
+</p>
+<p class="lead">
+  <strong>Ce qui se lit ci-dessous.</strong> Les nœuds de l'autre espace apparaissent en pointillés (on
+  peut les adopter par une stance, ou les rattacher). Les deux couches choisies se montrent côte à
+  côte, la couture au milieu. Un ajout postérieur à la photo ne la traverse pas. À droite, ce que
+  chaque locutor voit, puis le décompte qui affiche l'opposition sans trancher.
+</p>
+
+<div class="controls">
+  <div><label for="reader">Lecture par locutor</label><select id="reader"></select></div>
+  <div><label for="asOf">Date de lecture</label><input id="asOf" type="date"></div>
+  <div><label for="layerLeft">Couche de gauche</label><select id="layerLeft"></select></div>
+  <div><label for="layerRight">Couche de droite</label><select id="layerRight"></select></div>
+  <div><label>&nbsp;</label><button id="reset">Tout remettre à zéro</button></div>
+</div>
+
+<div class="grid">
+  <div>
+    <h2>Deux couches côte à côte, la couture au milieu</h2>
+    <div class="layers">
+      <div id="layerLeftPanel"></div>
+      <div class="seam" id="seam"></div>
+      <div id="layerRightPanel"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sample" style="border:2px solid var(--own);background:#fff"></i>nœud de mon espace</span>
+      <span><i class="sample" style="border:2px dashed var(--seam);background:#fcfdff"></i>nœud de l'autre, non tenu</span>
+      <span><i class="sample" style="border:2px dashed var(--own);background:#f7f9ff"></i>nœud de l'autre, adopté</span>
+      <span><i class="sample" style="border-left:3px solid var(--seam);background:#f4f6fa"></i>ajout hors couture</span>
+    </div>
+
+    <h2>Vue fusionnée du lecteur — ce que la couture a joint</h2>
+    <div class="card" id="clusters"></div>
+
+    <h2>Actions libres</h2>
+    <div class="card">
+      <div class="row">
+        <div><label for="stLocutor">Prendre position — locutor</label><select id="stLocutor"></select></div>
+        <div><label for="stTarget">Cible (statement ou stance)</label><select id="stTarget"></select></div>
+        <div><label for="stKind">Kind</label><select id="stKind">
+          <option value="agree">agree — pour</option>
+          <option value="disagree">disagree — contre</option>
+          <option value="examine">examine — à examiner</option>
+          <option value="critical">critical — critique</option>
+          <option value="fallacy">fallacy — fallacieuse</option>
+        </select></div>
+        <div><label for="stDate">Date</label><input id="stDate" type="date"></div>
+        <div><label for="stSource">Source</label><input id="stSource" type="text" value=""></div>
+        <div><label>&nbsp;</label><button class="primary" id="addStance">Ajouter la stance</button></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <div><label for="nmBy">Rattacher — qui affirme</label><select id="nmBy"></select></div>
+        <div><label for="nmLeft">Nœud de gauche</label><select id="nmLeft"></select></div>
+        <div><label for="nmRight">Nœud de droite</label><select id="nmRight"></select></div>
+        <div><label for="nmDate">Date</label><input id="nmDate" type="date"></div>
+        <div><label>&nbsp;</label><button class="primary" id="addMerge">Rattacher (prend une photo)</button></div>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">
+        Un rattachement porte un locutor et une date, et il enregistre la liste des stances présentes sur
+        chaque nœud à cette date. C'est cette liste qui est la photo, pas une règle de propagation.
+      </p>
+    </div>
+
+    <h2>Scénarios</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="card" id="scenario"></div>
+  </div>
+
+  <aside class="side">
+    <h2 style="margin-top:0">État</h2>
+    <div class="card" id="statePanel"></div>
+    <h2>Lecture par locutor</h2>
+    <div class="card" id="readings"></div>
+    <h2>Décompte — sans verdict</h2>
+    <div class="card" id="tally"></div>
+    <h2>Rattachements</h2>
+    <div class="card" id="merges"></div>
+    <h2>Détail</h2>
+    <div class="card" id="detail"></div>
+  </aside>
+</div>
+
+<script>
+/* ================================================================== *
+ * Le module : le modèle sans DOM. Réducteur et sélecteurs. Rien ici ne
+ * connaît la page ; tout ce qui s'affiche est calculé à partir de
+ * l'état et de la date de lecture.
+ *
+ * Repris du prototype du modèle de données (branche prototype/data-model)
+ * et étendu de ce que la superposition demande :
+ *   Space    — la frontière de stockage et de droits ; un statement
+ *              appartient à un espace. Jamais dans une stance.
+ *   Layer    — un sous-ensemble d'un espace qui participe à
+ *              l'interconnexion.
+ *   NodeMerge— l'affirmation qu'un statement en est un autre. Orientée,
+ *              datée, révocable, refusable. Elle joint les deux nœuds
+ *              tels qu'ils sont à sa date : la photo (snapshot) est
+ *              stockée, pas recalculée.
+ * ================================================================== */
+
+const STANCE_KINDS = ['agree', 'disagree', 'examine', 'critical', 'fallacy'];
+const STANCE_FR = { agree: 'pour', disagree: 'contre', examine: 'à examiner',
+                    critical: 'critique', fallacy: 'fallacieuse' };
+const RELATION_TYPES = ['inference', 'conflict', 'preference'];
+const STANCE_SHORT = { agree: 'pour', disagree: 'contre', examine: 'exam.', critical: 'critiq.', fallacy: 'fallac.' };
+const RESPONSE_VALUES = ['accepté', 'refusé'];
+
+function seed() {
+  const statements = [
+    { id: 'S_q1', space: 'SP_a', kind: 'question',
+      text: 'Le Puy du Fou est-il un lieu idéologiquement marqué ?' },
+    { id: 'S_a1', space: 'SP_a', kind: 'assertion', answers: 'S_q1',
+      text: 'Le Puy du Fou est un lieu idéologiquement marqué.' },
+    { id: 'S_a2', space: 'SP_a', kind: 'assertion',
+      text: 'Une école publique ne doit pas financer ce voyage.' },
+    { id: 'S_a3', space: 'SP_a', kind: 'relation', type: 'inference', scheme: 'conséquence',
+      members: ['S_a1', 'S_a2'], text: 'Le lieu est marqué, donc l’école ne doit pas financer.' },
+    { id: 'S_b1', space: 'SP_b', kind: 'assertion', answers: 'S_q1',
+      text: 'Le Puy du Fou est un parc de loisirs comme un autre.' },
+    { id: 'S_b2', space: 'SP_b', kind: 'assertion',
+      text: 'Une sortie dans un parc privé reste une sortie culturelle légitime.' },
+    { id: 'S_c1', space: 'SP_c', kind: 'assertion',
+      text: 'Financer ce voyage, c’est financer un parc privé.' },
+  ];
+
+  const stances = [
+    { id: 'T1', locutor: 'L_aicha', target: 'S_a1', kind: 'agree', date: '2026-10-02', source: 'fil r/france 1ws9nu6' },
+    { id: 'T2', locutor: 'L_bruno', target: 'S_a1', kind: 'disagree', date: '2026-10-03', source: '' },
+    { id: 'T3', locutor: 'L_bruno', target: 'S_a3', kind: 'critical', date: '2026-10-03',
+      source: 'fil r/france 1ws9nu6', note: 'la marque idéologique n’entraîne pas l’interdiction de financer' },
+    { id: 'T4', locutor: 'L_aicha', target: 'S_a2', kind: 'agree', date: '2026-10-02', source: '' },
+    { id: 'T5', locutor: 'L_bruno', target: 'S_b1', kind: 'agree', date: '2026-10-04', source: '' },
+    { id: 'T6', locutor: 'L_bruno', target: 'S_b2', kind: 'agree', date: '2026-10-04', source: '' },
+    { id: 'T7', locutor: 'L_zemmour', target: 'S_a1', kind: 'disagree', date: '2019-05-01',
+      source: 'Europe 1, mai 2019 (à vérifier)' },
+    { id: 'T8', locutor: 'L_aicha', target: 'T7', kind: 'disagree', date: '2026-12-01',
+      note: 'je n’ai pas retrouvé la citation : c’est une stance sur une stance' },
+    { id: 'T9', locutor: 'L_montaigne', target: 'S_a2', kind: 'examine', date: '1580-01-01',
+      source: 'Essais, III, 9' },
+    { id: 'T10', locutor: 'L_chloe', target: 'S_c1', kind: 'agree', date: '2026-11-02', source: '' },
+    { id: 'T11', locutor: 'L_aicha', target: 'S_b1', kind: 'disagree', date: '2026-11-05',
+      note: 'le nœud de Bruno, adopté pour le contredire' },
+  ];
+
+  const state = {
+    nextId: 200,
+    asOf: '2026-12-10',
+    spaces: [
+      { id: 'SP_a', name: 'Espace d’Aïcha', owner: 'L_aicha' },
+      { id: 'SP_b', name: 'Espace de Bruno', owner: 'L_bruno' },
+      { id: 'SP_c', name: 'Espace de Chloé', owner: 'L_chloe' },
+    ],
+    locutors: [
+      { id: 'L_aicha', kind: 'user', name: 'Aïcha', space: 'SP_a' },
+      { id: 'L_bruno', kind: 'user', name: 'Bruno', space: 'SP_b' },
+      { id: 'L_chloe', kind: 'user', name: 'Chloé', space: 'SP_c' },
+      { id: 'L_zemmour', kind: 'external', name: 'Éric Zemmour', wikidata: 'Q353792' },
+      { id: 'L_montaigne', kind: 'external', name: 'Montaigne', wikidata: 'Q41568' },
+    ],
+    layers: [
+      { id: 'LY_a_lieu', space: 'SP_a', name: 'Le lieu (Aïcha)', statementIds: ['S_q1', 'S_a1', 'S_a3'] },
+      { id: 'LY_a_ecole', space: 'SP_a', name: 'L’école (Aïcha)', statementIds: ['S_a2', 'S_a3'] },
+      { id: 'LY_b_parc', space: 'SP_b', name: 'Le parc (Bruno)', statementIds: ['S_b1'] },
+      { id: 'LY_b_sortie', space: 'SP_b', name: 'La sortie (Bruno)', statementIds: ['S_b2'] },
+      { id: 'LY_c_prive', space: 'SP_c', name: 'Le privé (Chloé)', statementIds: ['S_c1'] },
+    ],
+    statements,
+    stances,
+    merges: [],
+    ui: { reader: 'L_aicha', layerLeft: 'LY_a_lieu', layerRight: 'LY_b_parc',
+          selected: null, last: 'Jeu de données de départ. M1 attend une réponse.' },
+  };
+
+  /* Le rattachement de départ : Aïcha rattache son nœud « lieu marqué » au
+     nœud « parc comme un autre » de Bruno. La photo est prise le 20 novembre,
+     avant les réponses. */
+  state.merges = [makeMerge(state, { id: 'M1', by: 'L_aicha', left: 'S_a1', right: 'S_b1',
+                                     date: '2026-11-20', responses: {} })];
+  return state;
+}
+
+/* --- lectures de base --------------------------------------------- */
+
+const byId = (list, id) => list.find(x => x.id === id) || null;
+const statementById = (state, id) => byId(state.statements, id);
+const stanceById = (state, id) => byId(state.stances, id);
+const locutorById = (state, id) => byId(state.locutors, id);
+const spaceById = (state, id) => byId(state.spaces, id);
+const layerById = (state, id) => byId(state.layers, id);
+const findNode = (state, id) => statementById(state, id) || stanceById(state, id);
+const nameOf = (state, id) => (locutorById(state, id) || { name: id }).name;
+const pairKey = (a, b) => [a, b].sort().join('|');
+
+const spaceOfStatement = (state, id) => {
+  const s = statementById(state, id);
+  return s ? s.space : null;
+};
+const ownerOfStatement = (state, id) => {
+  const sp = spaceById(state, spaceOfStatement(state, id));
+  return sp ? sp.owner : null;
+};
+const ownsStatement = (state, statementId, locutorId) => {
+  const loc = locutorById(state, locutorId);
+  return Boolean(loc && loc.space && spaceOfStatement(state, statementId) === loc.space);
+};
+
+const stancesAsOf = (state, date) => state.stances.filter(s => s.date <= (date || state.asOf));
+const stancesOn = (state, targetId, date) =>
+  stancesAsOf(state, date).filter(s => s.target === targetId);
+
+/* La dernière stance d'un locutor par cible : une révision remplace la
+   précédente dans la vue, sans l'effacer du stock. */
+function heldBy(state, locutorId, date) {
+  const mine = stancesAsOf(state, date).filter(s => s.locutor === locutorId);
+  const latest = {};
+  for (const s of mine) if (!latest[s.target] || latest[s.target].date <= s.date) latest[s.target] = s;
+  return Object.values(latest);
+}
+
+function latestStancePerLocutor(state, targetId, date) {
+  const latest = {};
+  for (const s of stancesOn(state, targetId, date))
+    if (!latest[s.locutor] || latest[s.locutor].date <= s.date) latest[s.locutor] = s;
+  return Object.values(latest);
+}
+
+function stanceCounts(state, targetId, date) {
+  const counts = { agree: 0, disagree: 0, examine: 0, critical: 0, fallacy: 0 };
+  for (const s of latestStancePerLocutor(state, targetId, date)) counts[s.kind] += 1;
+  return counts;
+}
+
+/* --- le rattachement ---------------------------------------------- */
+
+const snapshotIds = (state, nodeId, date) =>
+  state.stances.filter(s => s.target === nodeId && s.date <= date).map(s => s.id);
+
+/* La photo : les stances présentes sur chaque nœud à la date du merge.
+   Elle est stockée dans le merge, jamais recalculée. */
+function makeMerge(state, merge) {
+  return {
+    ...merge,
+    snapshot: {
+      date: merge.date,
+      left: snapshotIds(state, merge.left, merge.date),
+      right: snapshotIds(state, merge.right, merge.date),
+    },
+    responses: merge.responses || {},
+  };
+}
+
+const respondersOf = (state, merge) => {
+  const owners = new Set([ownerOfStatement(state, merge.left), ownerOfStatement(state, merge.right)]);
+  owners.delete(merge.by);
+  owners.delete(null);
+  return [...owners];
+};
+
+function mergeStatus(state, merge) {
+  const responders = respondersOf(state, merge);
+  if (responders.some(r => merge.responses[r] === 'refusé')) return 'refusé';
+  if (responders.length && responders.every(r => merge.responses[r] === 'accepté')) return 'accepté';
+  return 'proposé';
+}
+
+/* Un rattachement vaut pour son auteur et pour qui l'a accepté ; un refus
+   le retire de la vue de celui qui refuse, pas de celle de l'auteur. */
+const mergeAcceptedBy = (merge, locutorId) => {
+  if (merge.responses[locutorId] === 'refusé') return false;
+  if (merge.by === locutorId) return true;
+  return merge.responses[locutorId] === 'accepté';
+};
+
+/* Le rattachement courant d'une paire : le plus récent. Réaffirmer crée un
+   nouveau merge, il ne réécrit pas l'ancien. */
+function currentMerges(state) {
+  const latest = new Map();
+  for (const m of state.merges) {
+    const key = pairKey(m.left, m.right);
+    const prev = latest.get(key);
+    if (!prev || prev.date < m.date || (prev.date === m.date && prev.id < m.id)) latest.set(key, m);
+  }
+  return [...latest.values()];
+}
+
+const acceptedMergesFor = (state, locutorId) =>
+  currentMerges(state).filter(m => mergeAcceptedBy(m, locutorId));
+
+/* Ce qui est arrivé sur un nœud après la photo : hors couture. La liste de
+   la photo fait foi, pas une comparaison de dates. */
+function postSeamStances(state, merge, nodeId, date) {
+  const side = merge.left === nodeId ? 'left' : 'right';
+  const photo = merge.snapshot[side] || [];
+  return stancesAsOf(state, date)
+    .filter(s => s.target === nodeId && !photo.includes(s.id));
+}
+
+const snapshotStances = (state, merge, side) =>
+  (merge.snapshot[side] || []).map(id => stanceById(state, id)).filter(Boolean);
+
+/* --- la lecture par locutor --------------------------------------- */
+
+function projection(state, locutorId, date) {
+  const loc = locutorById(state, locutorId);
+  const space = loc && loc.space ? spaceById(state, loc.space) : null;
+  const own = space ? state.statements.filter(s => s.space === space.id) : [];
+  const held = heldBy(state, locutorId, date);
+  const adopted = held.filter(s => {
+    const t = statementById(state, s.target);
+    return Boolean(t) && (!space || t.space !== space.id);
+  });
+  const merges = acceptedMergesFor(state, locutorId);
+  const contested = held.filter(s => stancesOn(state, s.id, date).some(c => c.kind === 'disagree'));
+  return { loc, space, own, held, adopted, merges, contested };
+}
+
+/* Les nœuds que ce locutor voit comme un seul, par union des merges qu'il
+   accepte. Les stances hors photo ne rejoignent pas le groupe. */
+function clustersFor(state, locutorId) {
+  const merges = acceptedMergesFor(state, locutorId);
+  const parent = {};
+  const find = x => {
+    if (parent[x] === undefined) parent[x] = x;
+    return parent[x] === x ? x : (parent[x] = find(parent[x]));
+  };
+  const union = (a, b) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+  for (const m of merges) union(m.left, m.right);
+  const groups = {};
+  for (const id of Object.keys(parent)) (groups[find(id)] = groups[find(id)] || []).push(id);
+  return { merges, groups: Object.values(groups).filter(g => g.length > 1) };
+}
+
+/* --- le décompte -------------------------------------------------- */
+
+function tallyStances(state, date) {
+  return state.statements.map(s => ({ statement: s, counts: stanceCounts(state, s.id, date) }));
+}
+
+function tallyMerges(state, date) {
+  const groups = new Map();
+  for (const m of currentMerges(state)) {
+    const key = pairKey(m.left, m.right);
+    if (!groups.has(key)) groups.set(key, {
+      key, left: m.left, right: m.right,
+      by: new Set(), accepts: new Set(), refuses: new Set(),
+    });
+    const g = groups.get(key);
+    g.by.add(m.by);
+    for (const [who, value] of Object.entries(m.responses)) {
+      if (value === 'refusé') g.refuses.add(who);
+      else if (value === 'accepté') g.accepts.add(who);
+    }
+  }
+  return [...groups.values()].map(g => {
+    const by = [...g.by], accepts = [...g.accepts], refuses = [...g.refuses];
+    return {
+      key: g.key, left: g.left, right: g.right, by, accepts, refuses,
+      silent: state.locutors.map(l => l.id)
+        .filter(id => !by.includes(id) && !accepts.includes(id) && !refuses.includes(id)),
+      contested: refuses.length > 0,
+    };
+  });
+}
+
+/* --- les couches -------------------------------------------------- */
+
+const layerStatements = (state, layerId) => {
+  const layer = layerById(state, layerId);
+  if (!layer) return [];
+  return layer.statementIds.map(id => statementById(state, id)).filter(Boolean);
+};
+
+function mergesAcrossLayers(state, leftLayerId, rightLayerId) {
+  const left = new Set((layerById(state, leftLayerId) || { statementIds: [] }).statementIds);
+  const right = new Set((layerById(state, rightLayerId) || { statementIds: [] }).statementIds);
+  return currentMerges(state).filter(m =>
+    (left.has(m.left) && right.has(m.right)) || (left.has(m.right) && right.has(m.left)));
+}
+
+/* --- le réducteur ------------------------------------------------- */
+
+function reduce(state, action) {
+  switch (action.type) {
+    case 'reader':
+      return { ...state, ui: { ...state.ui, reader: action.value,
+        last: `Lecture chez ${nameOf(state, action.value)} ; les rattachements qu’il n’accepte pas disparaissent de sa vue.` } };
+    case 'asOf':
+      return { ...state, asOf: action.value,
+        ui: { ...state.ui, last: `Lecture à la date du ${action.value}. Les stances postérieures sont ignorées, rien n’est effacé.` } };
+    case 'layers':
+      return { ...state, ui: { ...state.ui, layerLeft: action.left, layerRight: action.right,
+        last: `Couches ${action.left} et ${action.right} affichées côte à côte.` } };
+    case 'select':
+      return { ...state, ui: { ...state.ui, selected: action.id } };
+    case 'stance':
+      return addStance(state, action);
+    case 'attach':
+      return addMerge(state, action);
+    case 'respond':
+      return respondMerge(state, action);
+    case 'reaffirm':
+      return reaffirm(state, action);
+    case 'withdraw':
+      return withdraw(state, action);
+    case 'reset':
+      return seed();
+    default:
+      return state;
+  }
+}
+
+function addStance(state, input) {
+  if (!input.locutor || !input.target) return state;
+  if (!findNode(state, input.target) || !STANCE_KINDS.includes(input.kind)) return state;
+  if (!locutorById(state, input.locutor)) return state;
+  const stance = {
+    id: 'T' + state.nextId,
+    locutor: input.locutor,
+    target: input.target,
+    kind: input.kind,
+    date: input.date || state.asOf,
+    source: input.source || '',
+  };
+  if (input.note) stance.note = input.note;
+  return {
+    ...state,
+    nextId: state.nextId + 1,
+    stances: [...state.stances, stance],
+    ui: { ...state.ui, selected: stance.id,
+      last: `${nameOf(state, stance.locutor)} prend position (${stance.kind}) sur ${stance.target}, daté du ${stance.date}.` },
+  };
+}
+
+function addMerge(state, input) {
+  if (!input.by || !input.left || !input.right || input.left === input.right) return state;
+  if (!statementById(state, input.left) || !statementById(state, input.right)) return state;
+  const merge = makeMerge(state, {
+    id: 'M' + state.nextId,
+    by: input.by,
+    left: input.left,
+    right: input.right,
+    date: input.date || state.asOf,
+    responses: {},
+  });
+  return {
+    ...state,
+    nextId: state.nextId + 1,
+    merges: [...state.merges, merge],
+    ui: { ...state.ui,
+      last: `${nameOf(state, merge.by)} rattache ${merge.left} et ${merge.right} le ${merge.date} : photo de ${merge.snapshot.left.length} + ${merge.snapshot.right.length} stances.` },
+  };
+}
+
+function resolveMerge(state, ref) {
+  if (ref.id) return byId(state.merges, ref.id);
+  if (!ref.match) return null;
+  const key = pairKey(ref.match.left, ref.match.right);
+  const list = state.merges.filter(m => pairKey(m.left, m.right) === key);
+  return list.length ? list[list.length - 1] : null;
+}
+
+function respondMerge(state, input) {
+  const merge = resolveMerge(state, input);
+  if (!merge || !locutorById(state, input.locutor)) return state;
+  if (!RESPONSE_VALUES.includes(input.value)) return state;
+  return {
+    ...state,
+    merges: state.merges.map(m => m.id === merge.id
+      ? { ...m, responses: { ...m.responses, [input.locutor]: input.value } }
+      : m),
+    ui: { ...state.ui,
+      last: `${nameOf(state, input.locutor)} ${input.value} le rattachement ${merge.id} (${merge.left} = ${merge.right}).` },
+  };
+}
+
+function reaffirm(state, input) {
+  const merge = resolveMerge(state, input);
+  if (!merge) return state;
+  const by = input.by || merge.by;
+  const next = makeMerge(state, {
+    id: 'M' + state.nextId,
+    by,
+    left: merge.left,
+    right: merge.right,
+    date: input.date || state.asOf,
+    reasserts: merge.id,
+    responses: {},
+  });
+  return {
+    ...state,
+    nextId: state.nextId + 1,
+    merges: [...state.merges, next],
+    ui: { ...state.ui,
+      last: `${nameOf(state, by)} réaffirme ${merge.left} = ${merge.right} le ${next.date} : nouvelle photo (${next.snapshot.left.length} + ${next.snapshot.right.length} stances), réponses reparties à zéro.` },
+  };
+}
+
+function withdraw(state, input) {
+  const merge = resolveMerge(state, input);
+  if (!merge) return state;
+  return {
+    ...state,
+    merges: state.merges.filter(m => m.id !== merge.id),
+    ui: { ...state.ui, last: `Rattachement ${merge.id} révoqué : la ligne disparaît, les stances restent.` },
+  };
+}
+</script>
+
+<script>
+/* ================================================================== *
+ * La page : une coquille mince. Elle lit l'état, le dessine, envoie des
+ * actions. Aucune règle métier ici.
+ * ================================================================== */
+
+let state = seed();
+let scenario = null;
+let stepIndex = 0;
+
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+const el = id => document.getElementById(id);
+const kindFr = st => st.kind === 'assertion' ? 'assertion'
+  : st.kind === 'question' ? 'question'
+  : st.kind === 'relation' ? 'relation ' + (st.type || '') : st.kind;
+const nodeLabel = id => {
+  const n = findNode(state, id);
+  if (!n) return id;
+  const text = n.text || '';
+  return id + ' · ' + (text.length > 40 ? text.slice(0, 38) + '…' : text);
+};
+
+function dispatch(action) {
+  state = reduce(state, action);
+  render();
+}
+
+/* --- contrôles ---------------------------------------------------- */
+
+function fillStaticControls() {
+  const reader = el('reader');
+  if (!reader.dataset.filled) {
+    reader.innerHTML = state.locutors.map(l =>
+      `<option value="${l.id}">${esc(l.name)}${l.kind === 'external' ? ' (externe)' : ' — ' + esc((spaceById(state, l.space) || {}).name || '')}</option>`
+    ).join('');
+    reader.dataset.filled = '1';
+  }
+  reader.value = state.ui.reader;
+
+  for (const key of ['layerLeft', 'layerRight']) {
+    const select = el(key);
+    if (!select.dataset.filled) {
+      select.innerHTML = state.layers.map(l =>
+        `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+      select.dataset.filled = '1';
+    }
+    select.value = key === 'layerLeft' ? state.ui.layerLeft : state.ui.layerRight;
+  }
+
+  el('asOf').value = state.asOf;
+  el('stDate').value = state.asOf;
+  el('nmDate').value = state.asOf;
+}
+
+function fillFormOptions() {
+  const signature = state.statements.map(s => s.id).join(',') + '|' + state.stances.map(s => s.id).join(',')
+    + '|' + state.spaces.map(s => s.id).join(',');
+  const locutorOptions = state.locutors.map(l =>
+    `<option value="${l.id}">${esc(l.name)}${l.kind === 'external' ? ' (externe, sans espace)' : ''}</option>`).join('');
+  const firstNodeOf = layerId => {
+    const nodes = layerStatements(state, layerId);
+    const plain = nodes.find(n => n.kind !== 'question');
+    return (plain || nodes[0] || {}).id || '';
+  };
+  const statementOptions = state.statements.map(s =>
+    `<option value="${s.id}">${esc(nodeLabel(s.id))}</option>`).join('');
+  const stanceOptions = state.stances.map(s =>
+    `<option value="${s.id}">${esc(s.id)} · stance de ${esc(nameOf(state, s.locutor))} sur ${esc(s.target)}</option>`).join('');
+
+  const stLocutor = el('stLocutor');
+  stLocutor.dataset.sig = stLocutor.dataset.sig || '';
+  if (stLocutor.dataset.sig !== signature) {
+    stLocutor.innerHTML = locutorOptions;
+    stLocutor.dataset.sig = signature;
+    stLocutor.value = state.ui.reader;
+  }
+  const stTarget = el('stTarget');
+  if (stTarget.dataset.sig !== signature) {
+    stTarget.innerHTML = statementOptions + stanceOptions;
+    stTarget.dataset.sig = signature;
+  }
+  const nmBy = el('nmBy');
+  if (nmBy.dataset.sig !== signature) {
+    nmBy.innerHTML = locutorOptions;
+    nmBy.dataset.sig = signature;
+    nmBy.value = state.ui.reader;
+  }
+  for (const id of ['nmLeft', 'nmRight']) {
+    const select = el(id);
+    if (select.dataset.sig !== signature) {
+      select.innerHTML = statementOptions;
+      select.dataset.sig = signature;
+    }
+  }
+  /* Les deux nœuds du formulaire suivent les couches affichées : on rattache
+     ce qu'on a sous les yeux. */
+  const formKey = signature + '|' + state.ui.layerLeft + '|' + state.ui.layerRight;
+  if (el('nmLeft').dataset.formKey !== formKey) {
+    el('nmLeft').dataset.formKey = formKey;
+    el('nmLeft').value = firstNodeOf(state.ui.layerLeft);
+    el('nmRight').value = firstNodeOf(state.ui.layerRight);
+  }
+}
+
+/* --- les nœuds ---------------------------------------------------- */
+
+function chipFor(stance) {
+  const contested = stancesOn(state, stance.id, state.asOf).some(s => s.kind === 'disagree');
+  return `<button class="chip ${stance.kind}${contested ? ' contested' : ''}" data-stance="${esc(stance.id)}"
+    title="${esc(nameOf(state, stance.locutor))} · ${esc(STANCE_FR[stance.kind])} · ${esc(stance.date)}${stance.source ? ' · ' + esc(stance.source) : ''}"
+    >${esc(nameOf(state, stance.locutor))} · ${esc(STANCE_FR[stance.kind])}</button>`;
+}
+
+function postSeamForNode(nodeId) {
+  const merges = acceptedMergesFor(state, state.ui.reader)
+    .filter(m => m.left === nodeId || m.right === nodeId);
+  const out = [];
+  for (const merge of merges)
+    for (const stance of postSeamStances(state, merge, nodeId, state.asOf))
+      out.push({ merge, stance });
+  return out;
+}
+
+function nodeCard(statement) {
+  const own = ownsStatement(state, statement.id, state.ui.reader);
+  const post = postSeamForNode(statement.id);
+  const postIds = new Set(post.map(p => p.stance.id));
+  const holders = latestStancePerLocutor(state, statement.id, state.asOf)
+    .filter(s => !postIds.has(s.id));
+  const heldByReader = holders.some(s => s.locutor === state.ui.reader);
+  const className = ['node'];
+  className.push(own ? 'own' : 'foreign');
+  if (!own && heldByReader) className.push('held');
+  if (statement.kind === 'relation') className.push('relation');
+
+  return `<div class="${className.join(' ')}">
+    <div class="node-head">
+      <span class="id">${esc(statement.id)}</span>
+      <span class="badge">${esc(kindFr(statement))}</span>
+      ${own ? '' : `<span class="badge ghost">espace ${esc((spaceById(state, statement.space) || {}).name || statement.space)}</span>`}
+      ${!own && heldByReader ? '<span class="badge held">adopté par le lecteur</span>' : ''}
+    </div>
+    <div class="txt">${esc(statement.text)}</div>
+    ${statement.kind === 'relation'
+      ? `<div class="small muted">${esc(statement.type || '')}${statement.scheme ? ' · ' + esc(statement.scheme) : ''} · ${(statement.members || []).map(esc).join(' → ')}</div>` : ''}
+    ${statement.answers ? `<div class="small muted">répond à ${esc(statement.answers)}</div>` : ''}
+    ${holders.length
+      ? `<div class="chips">${holders.map(chipFor).join('')}</div>`
+      : '<div class="small muted" style="margin-top:6px">aucune stance</div>'}
+    ${post.length ? `<div class="post-seam"><span class="label">hors couture — ajouté après la photo</span>
+      <div class="chips">${post.map(p => chipFor(p.stance)).join('')}</div>
+      <div class="small muted" style="margin-top:4px">reste de ce côté, ne rejoint pas ${esc(post[0].merge.left)} = ${esc(post[0].merge.right)}</div></div>` : ''}
+    ${own ? '' : `<div class="chips" style="margin-top:7px">
+      <button class="mini" data-adopt="${esc(statement.id)}">Adopter (stance « à examiner »)</button>
+      <button class="mini" data-attach-right="${esc(statement.id)}">Rattacher…</button>
+    </div>`}
+  </div>`;
+}
+
+function layerPanel(layerId) {
+  const layer = layerById(state, layerId);
+  if (!layer) return '<div><p class="small muted">Aucune couche.</p></div>';
+  const space = spaceById(state, layer.space);
+  return `<div>
+    <div class="layer-head">
+      <strong>${esc(layer.name)}</strong>
+      <span class="small muted">${esc(space ? space.name : layer.space)} · sous-ensemble de ${layer.statementIds.length} nœuds</span>
+    </div>
+    ${layerStatements(state, layerId).map(nodeCard).join('')}
+  </div>`;
+}
+
+function seamCard(merge) {
+  const status = mergeStatus(state, merge);
+  const reader = state.ui.reader;
+  const answered = merge.responses[reader];
+  const photo = `${merge.snapshot.left.length} stance(s) à gauche, ${merge.snapshot.right.length} à droite, photo du ${merge.snapshot.date}`;
+  const postLeft = postSeamStances(state, merge, merge.left, state.asOf).length;
+  const postRight = postSeamStances(state, merge, merge.right, state.asOf).length;
+  return `<div class="seam-card">
+    <div class="who"><strong>${esc(nameOf(state, merge.by))}</strong> rattache, le ${esc(merge.date)}</div>
+    <div class="pair">${esc(merge.left)} = ${esc(merge.right)} <span class="pill ${status}">${esc(status)}</span></div>
+    <div class="small muted">${esc(photo)}</div>
+    <div class="small muted">hors couture : ${postLeft} à gauche, ${postRight} à droite</div>
+    <div class="chips" style="margin-top:6px">
+      ${reader === merge.by ? '' : `
+        <button class="mini ${answered === 'accepté' ? 'primary' : ''}" data-respond="${esc(merge.id)}" data-value="accepté">Accepter</button>
+        <button class="mini ${answered === 'refusé' ? 'primary' : ''}" data-respond="${esc(merge.id)}" data-value="refusé">Refuser</button>`}
+      <button class="mini" data-reaffirm="${esc(merge.id)}">Réaffirmer</button>
+      ${reader === merge.by ? `<button class="mini" data-withdraw="${esc(merge.id)}">Révoquer</button>` : ''}
+    </div>
+    ${answered ? `<div class="small muted" style="margin-top:5px">lecteur : ${esc(answered)}</div>` : ''}
+  </div>`;
+}
+
+function renderLayers() {
+  el('layerLeftPanel').innerHTML = layerPanel(state.ui.layerLeft);
+  el('layerRightPanel').innerHTML = layerPanel(state.ui.layerRight);
+  const merges = mergesAcrossLayers(state, state.ui.layerLeft, state.ui.layerRight);
+  el('seam').innerHTML = `<div class="small muted" style="text-align:center">couture</div>`
+    + (merges.length
+      ? merges.map(seamCard).join('')
+      : `<p class="small muted" style="margin:0">Aucun rattachement entre ces deux couches. Le formulaire « Rattacher » en crée un.</p>`);
+}
+
+/* --- la vue fusionnée --------------------------------------------- */
+
+function renderClusters() {
+  const reader = state.ui.reader;
+  const { merges, groups } = clustersFor(state, reader);
+  const node = id => `<code>${esc(id)}</code> <span class="muted">${esc((spaceById(state, spaceOfStatement(state, id)) || {}).name || '')}</span>`;
+  const blocks = groups.map(group => {
+    const links = merges.filter(m => group.includes(m.left) && group.includes(m.right));
+    const latest = links.reduce((a, b) => (!a || a.date < b.date ? b : a), null);
+    const post = group.map(id => {
+      const stances = latest ? postSeamStances(state, latest, id, state.asOf) : [];
+      return stances.length ? `<div class="small">${esc(id)} : ${stances.map(s => esc(nameOf(state, s.locutor)) + ' · ' + esc(STANCE_FR[s.kind])).join(', ')} <span class="muted">— hors couture</span></div>` : '';
+    }).join('');
+    return `<div style="margin-bottom:10px">
+      <div class="small">${group.map(node).join(' = ')}</div>
+      <div class="small muted">photo du ${esc(latest ? latest.date : '?')} · ${links.length} rattachement(s) accepté(s)</div>
+      ${post}
+    </div>`;
+  }).join('');
+
+  const adopted = projection(state, reader, state.asOf).adopted;
+  el('clusters').innerHTML = `
+    <p class="small" style="margin:0 0 8px">Lecteur : <strong>${esc(nameOf(state, reader))}</strong> · ${merges.length} rattachement(s) accepté(s) · ${adopted.length} nœud(s) de l'autre adopté(s) par une stance.</p>
+    ${blocks || '<p class="small muted" style="margin:0">Aucun nœud joint pour ce lecteur : il n’accepte aucun rattachement. Les deux couches restent deux graphes.</p>'}
+    <p class="small muted" style="margin:8px 0 0">Une stance ajoutée après la photo reste sur son côté : la couture est une photo, pas une union vivante.</p>`;
+}
+
+/* --- panneau d'état ---------------------------------------------- */
+
+function renderStatePanel() {
+  const reader = state.ui.reader;
+  const loc = locutorById(state, reader);
+  const merges = currentMerges(state);
+  const statuses = merges.reduce((acc, m) => {
+    acc[mergeStatus(state, m)] = (acc[mergeStatus(state, m)] || 0) + 1;
+    return acc;
+  }, {});
+  const p = projection(state, reader, state.asOf);
+  el('statePanel').innerHTML = `<div class="kv">
+    <div><b>Lecteur</b><span>${esc(loc.name)} ${loc.kind === 'external'
+      ? '<span class="muted">(externe, sans espace)</span>'
+      : `<span class="muted">(${esc((p.space || {}).name || '')})</span>`}</span></div>
+    <div><b>Date</b><span>${esc(state.asOf)}</span></div>
+    <div><b>Couches</b><span>${esc((layerById(state, state.ui.layerLeft) || {}).name || '—')} / ${esc((layerById(state, state.ui.layerRight) || {}).name || '—')}</span></div>
+    <div><b>Espaces</b><span>${state.spaces.length} · ${state.statements.length} statements</span></div>
+    <div><b>Stances</b><span>${stancesAsOf(state, state.asOf).length} datées avant la lecture</span></div>
+    <div><b>Rattachements</b><span>${merges.length} courants · ${statuses.accepté || 0} acceptés, ${statuses.refusé || 0} refusés, ${statuses.proposé || 0} proposés</span></div>
+    <div><b>Sa vue</b><span>${p.own.length} nœuds propres, ${p.adopted.length} adoptés, ${p.merges.length} coutures</span></div>
+  </div>
+  <p class="small muted" style="margin:9px 0 0">${esc(state.ui.last || '')}</p>`;
+}
+
+/* --- lecture par locutor ----------------------------------------- */
+
+function renderReadings() {
+  const rows = state.locutors.map(loc => {
+    const p = projection(state, loc.id, state.asOf);
+    return `<tr>
+      <td>${esc(loc.name)}<br><span class="muted small">${loc.kind === 'external' ? 'externe, sans espace' : esc((p.space || {}).name || '')}</span></td>
+      <td>${p.own.length}</td>
+      <td>${p.adopted.length}</td>
+      <td>${p.merges.length}</td>
+      <td class="small">${p.merges.map(m => `${esc(m.left)} = ${esc(m.right)}`).join('<br>') || '<span class="muted">—</span>'}</td>
+    </tr>`;
+  }).join('');
+  el('readings').innerHTML = `
+    <table><thead><tr><th>Locutor</th><th>Nœuds</th><th>Adoptés</th><th>Coutures</th><th>Lesquelles</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <p class="small muted" style="margin:9px 0 0">Aucune colonne n’est la bonne : chaque ligne est une lecture, pas un état du monde.</p>`;
+}
+
+/* --- décompte ----------------------------------------------------- */
+
+function renderTally() {
+  const stanceRows = tallyStances(state, state.asOf).map(({ statement, counts }) => {
+    const total = STANCE_KINDS.reduce((n, k) => n + counts[k], 0);
+    return `<tr><td><code>${esc(statement.id)}</code></td>${STANCE_KINDS.map(k =>
+      `<td>${counts[k] || '<span class="muted">·</span>'}</td>`).join('')}<td>${total}</td></tr>`;
+  }).join('');
+
+  const mergeRows = tallyMerges(state, state.asOf).map(t => `<tr>
+      <td class="small">${esc(t.left)} = ${esc(t.right)}${t.contested ? ' <span class="pill refusé">contesté</span>' : ''}</td>
+      <td class="small">${t.by.map(id => esc(nameOf(state, id))).join(', ') || '—'}</td>
+      <td class="small">${t.accepts.map(id => esc(nameOf(state, id))).join(', ') || '—'}</td>
+      <td class="small">${t.refuses.map(id => esc(nameOf(state, id))).join(', ') || '—'}</td>
+      <td class="small">${t.silent.map(id => esc(nameOf(state, id))).join(', ') || '—'}</td>
+    </tr>`).join('');
+
+  el('tally').innerHTML = `
+    <p class="small" style="margin:0 0 6px">Stances sur chaque statement, dernière stance par locutor :</p>
+    <table><thead><tr><th></th>${STANCE_KINDS.map(k => `<th>${esc(STANCE_SHORT[k])}</th>`).join('')}<th>#</th></tr></thead>
+      <tbody>${stanceRows}</tbody></table>
+    <p class="small" style="margin:12px 0 6px">Rattachements : qui affirme, qui accepte, qui refuse, qui se tait.</p>
+    <table><thead><tr><th>Paire</th><th>Affirme</th><th>Accepte</th><th>Refuse</th><th>Muets</th></tr></thead>
+      <tbody>${mergeRows || '<tr><td colspan="5" class="muted small">aucun</td></tr>'}</tbody></table>
+    <p class="small muted" style="margin:9px 0 0">Le décompte montre l’opposition ; il ne désigne pas le bon rattachement.</p>`;
+}
+
+/* --- la liste des rattachements ---------------------------------- */
+
+function renderMerges() {
+  if (!state.merges.length) {
+    el('merges').innerHTML = '<p class="small muted" style="margin:0">Aucun rattachement.</p>';
+    return;
+  }
+  const current = new Set(currentMerges(state).map(m => m.id));
+  el('merges').innerHTML = state.merges.map(m => {
+    const status = mergeStatus(state, m);
+    const responders = respondersOf(state, m);
+    return `<div style="margin-bottom:11px">
+      <div class="small"><strong>${esc(m.id)}</strong> · ${esc(nameOf(state, m.by))} · ${esc(m.left)} = ${esc(m.right)} · ${esc(m.date)}
+        <span class="pill ${current.has(m.id) ? status : 'replaced'}">${current.has(m.id) ? esc(status) : 'remplacé'}</span></div>
+      <div class="small muted">photo du ${esc(m.snapshot.date)} : ${m.snapshot.left.length} + ${m.snapshot.right.length} stances${m.reasserts ? ' · réaffirme ' + esc(m.reasserts) : ''}</div>
+      <div class="chips" style="margin-top:4px">
+        ${responders.map(r => {
+          const v = m.responses[r];
+          return `<button class="chip ${v === 'accepté' ? 'agree' : v === 'refusé' ? 'disagree' : 'examine'}"
+            data-merge-respond="${esc(m.id)}" data-locutor="${esc(r)}" data-value="${v === 'accepté' ? 'refusé' : 'accepté'}"
+            >${esc(nameOf(state, r))} : ${esc(v || 'sans réponse')}</button>`;
+        }).join('') || '<span class="small muted">aucun répondant (même espace)</span>'}
+      </div>
+      <div class="chips" style="margin-top:4px">
+        ${current.has(m.id) ? `<button class="mini" data-reaffirm="${esc(m.id)}">Réaffirmer</button>` : ''}
+        <button class="mini" data-withdraw="${esc(m.id)}">Révoquer</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* --- détail ------------------------------------------------------- */
+
+function renderDetail() {
+  const id = state.ui.selected;
+  if (!id) {
+    el('detail').innerHTML = '<p class="small muted" style="margin:0">Clique une stance pour voir ses champs.</p>';
+    return;
+  }
+  const stance = stanceById(state, id);
+  if (!stance) {
+    const statement = statementById(state, id);
+    if (!statement) {
+      el('detail').innerHTML = '<p class="small muted" style="margin:0">nœud disparu</p>';
+      return;
+    }
+    el('detail').innerHTML = `<div class="kv">
+      <div><b>id</b><span>${esc(statement.id)}</span></div>
+      <div><b>kind</b><span>${esc(kindFr(statement))}</span></div>
+      <div><b>espace</b><span>${esc((spaceById(state, statement.space) || {}).name || statement.space)}</span></div>
+      <div><b>texte</b><span>${esc(statement.text)}</span></div>
+      <div><b>stances</b><span>${stancesOn(state, statement.id, state.asOf).length}</span></div>
+    </div>`;
+    return;
+  }
+  const target = findNode(state, stance.target);
+  const contests = stancesOn(state, stance.id, state.asOf);
+  el('detail').innerHTML = `<div class="kv">
+    <div><b>id</b><span>${esc(stance.id)}</span></div>
+    <div><b>locutor</b><span>${esc(nameOf(state, stance.locutor))} <span class="muted">(${esc((locutorById(state, stance.locutor) || {}).kind || '?')})</span></span></div>
+    <div><b>target</b><span>${esc(stance.target)} — ${target && target.kind ? esc(target.kind) : 'stance'}</span></div>
+    <div><b>kind</b><span class="${stance.kind}">${esc(stance.kind)} (${esc(STANCE_FR[stance.kind])})</span></div>
+    <div><b>date</b><span>${esc(stance.date)}</span></div>
+    <div><b>source</b><span>${stance.source ? esc(stance.source) : '<span class="muted">aucune</span>'}</span></div>
+    ${stance.note ? `<div><b>note</b><span>${esc(stance.note)}</span></div>` : ''}
+    <div><b>contestée</b><span>${contests.length ? contests.map(c => esc(nameOf(state, c.locutor)) + ' · ' + esc(c.kind)).join(', ') : '<span class="muted">non</span>'}</span></div>
+  </div>
+  ${target && target.text ? `<p class="small muted" style="margin:9px 0 0">cible : ${esc(target.text)}</p>` : ''}`;
+}
+
+/* --- scénarios ---------------------------------------------------- */
+
+const SCENARIOS = [
+  {
+    id: 'adopter',
+    label: 'Voir, adopter, rattacher',
+    intro: 'Un espace voit les statements de l’autre sans les tenir, en pointillés. Il peut les adopter par une stance, ou les rattacher par un merge daté — qui n’engage que lui.',
+    steps: [
+      { label: 'Se placer chez Aïcha, couches « L’école » et « La sortie »',
+        action: { type: 'reader', value: 'L_aicha' },
+        then: { type: 'layers', left: 'LY_a_ecole', right: 'LY_b_sortie' },
+        watch: 'Les nœuds de Bruno sont en pointillés : visibles, non tenus, et sans espace à eux dans la couche d’Aïcha.' },
+      { label: 'Aïcha adopte le nœud S_b2 de Bruno (stance « à examiner »)',
+        action: { type: 'stance', locutor: 'L_aicha', target: 'S_b2', kind: 'examine', date: '2026-12-10', source: 'prototype' },
+        watch: 'Le nœud reste dans l’espace de Bruno et reste en pointillés : adopter n’est pas copier, c’est tenir une stance dessus.' },
+      { label: 'Aïcha rattache S_a2 = S_b2',
+        action: { type: 'attach', by: 'L_aicha', left: 'S_a2', right: 'S_b2', date: '2026-12-10' },
+        watch: 'La couture apparaît au milieu. Elle est proposée, datée, et la photo contient les stances du moment.' },
+      { label: 'Bruno refuse ce rattachement',
+        action: { type: 'respond', match: { left: 'S_a2', right: 'S_b2' }, locutor: 'L_bruno', value: 'refusé' },
+        watch: 'Le rattachement reste vrai pour Aïcha, faux pour Bruno. Aucune instance ne tranche : c’est le point du ticket.' },
+    ],
+  },
+  {
+    id: 'desaccord',
+    label: 'Deux espaces ne sont pas d’accord sur le même rattachement',
+    intro: 'Aïcha a rattaché son « lieu marqué » au « parc comme un autre » de Bruno (M1, 20 novembre). Bruno refuse, Chloé accepte. Le même rattachement existe donc pour l’un et pas pour l’autre.',
+    steps: [
+      { label: 'Se placer chez Aïcha, couches « Le lieu » et « Le parc »',
+        action: { type: 'reader', value: 'L_aicha' },
+        then: { type: 'layers', left: 'LY_a_lieu', right: 'LY_b_parc' },
+        watch: 'M1 est proposé : personne n’a répondu. La photo contient déjà les stances des deux côtés.' },
+      { label: 'Bruno refuse M1',
+        action: { type: 'respond', match: { left: 'S_a1', right: 'S_b1' }, locutor: 'L_bruno', value: 'refusé' },
+        watch: 'Le statut passe à « refusé » ; pour Aïcha la couture tient toujours.' },
+      { label: 'Chloé accepte M1',
+        action: { type: 'respond', match: { left: 'S_a1', right: 'S_b1' }, locutor: 'L_chloe', value: 'accepté' },
+        watch: 'Le décompte à droite donne un refus, une acceptation, un silence : il affiche l’opposition sans verdict.' },
+      { label: 'Lire chez Bruno',
+        action: { type: 'reader', value: 'L_bruno' },
+        watch: 'Sa vue ne contient plus la couture : les deux nœuds redeviennent deux nœuds, chacun dans son espace.' },
+      { label: 'Lire chez Chloé',
+        action: { type: 'reader', value: 'L_chloe' },
+        watch: 'Elle voit la couture alors qu’aucun des deux nœuds n’est à elle : un rattachement peut être accepté par un tiers.' },
+    ],
+  },
+  {
+    id: 'divergence',
+    label: 'Divergence après ajout postérieur',
+    intro: 'Un merge est une photo. On l’accepte des deux côtés, puis un locutor ajoute une stance sur un des deux nœuds : elle ne traverse pas la couture.',
+    steps: [
+      { label: 'Se placer chez Aïcha, couches « Le lieu » et « Le parc »',
+        action: { type: 'reader', value: 'L_aicha' },
+        then: { type: 'layers', left: 'LY_a_lieu', right: 'LY_b_parc' },
+        watch: 'M1 date du 20 novembre et attend encore une réponse.' },
+      { label: 'Bruno accepte M1',
+        action: { type: 'respond', match: { left: 'S_a1', right: 'S_b1' }, locutor: 'L_bruno', value: 'accepté' },
+        watch: 'La couture est acceptée des deux côtés : les deux nœuds n’en font qu’un dans les deux vues.' },
+      { label: 'Bruno ajoute une stance critique sur S_a1, datée du 5 décembre',
+        action: { type: 'stance', locutor: 'L_bruno', target: 'S_a1', kind: 'critical', date: '2026-12-05', source: 'objection tardive' },
+        watch: 'La stance apparaît « hors couture » du côté d’Aïcha : elle est postérieure à la photo, donc elle ne rejoint pas le nœud fusionné.' },
+      { label: 'Aïcha réaffirme le rattachement (nouvelle photo, 10 décembre)',
+        action: { type: 'reaffirm', match: { left: 'S_a1', right: 'S_b1' }, by: 'L_aicha', date: '2026-12-10' },
+        watch: 'L’objection entre dans la nouvelle photo, et les réponses repartent à zéro : réaffirmer, c’est reproposer. C’est le re-merge du glossaire.' },
+    ],
+  },
+];
+
+function renderScenario() {
+  el('tabs').innerHTML = SCENARIOS.map(s =>
+    `<button aria-selected="${Boolean(scenario && scenario.id === s.id)}" data-scenario="${esc(s.id)}">${esc(s.label)}</button>`).join('');
+  document.querySelectorAll('[data-scenario]').forEach(button => {
+    button.onclick = () => {
+      scenario = SCENARIOS.find(s => s.id === button.dataset.scenario);
+      stepIndex = 0;
+      state = seed();
+      render();
+    };
+  });
+
+  if (!scenario) {
+    el('scenario').innerHTML = '<p class="small muted" style="margin:0">Choisis un scénario. Chaque étape est un vrai bouton : elle modifie l’état, à gauche comme à droite.</p>';
+    return;
+  }
+
+  const steps = scenario.steps.map((step, index) => {
+    const done = index < stepIndex;
+    const isNext = index === stepIndex;
+    return `<div class="step ${done ? 'done' : ''}">
+      <span class="n">${index + 1}</span>
+      <div class="txt">${isNext
+        ? `<button class="primary" data-step="${index}">${esc(step.label)}</button>`
+        : `<span class="${done ? 'muted' : ''}">${esc(step.label)}</span>`}
+        ${step.watch ? `<div class="small muted" style="margin-top:4px">${esc(step.watch)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  el('scenario').innerHTML = `
+    <p class="small" style="margin:0 0 10px">${esc(scenario.intro)}</p>
+    <div class="steps">${steps}</div>
+    <div class="row" style="margin-top:10px">
+      <button id="restartScenario">Rejouer ce scénario</button>
+    </div>`;
+
+  document.querySelectorAll('[data-step]').forEach(button => {
+    button.onclick = () => {
+      const index = Number(button.dataset.step);
+      const step = scenario.steps[index];
+      state = reduce(state, step.action);
+      if (step.then) state = reduce(state, step.then);
+      stepIndex = index + 1;
+      render();
+    };
+  });
+  const restart = el('restartScenario');
+  if (restart) restart.onclick = () => { state = seed(); stepIndex = 0; render(); };
+}
+
+/* --- rendu -------------------------------------------------------- */
+
+function render() {
+  fillStaticControls();
+  fillFormOptions();
+  renderLayers();
+  renderClusters();
+  renderStatePanel();
+  renderReadings();
+  renderTally();
+  renderMerges();
+  renderDetail();
+  renderScenario();
+  bindDelegated();
+}
+
+/* Les boutons sont recréés à chaque rendu : on réattache les écouteurs. */
+function bindDelegated() {
+  document.querySelectorAll('[data-stance]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'select', id: b.dataset.stance }));
+  document.querySelectorAll('[data-adopt]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'stance', locutor: state.ui.reader, target: b.dataset.adopt,
+      kind: 'examine', date: state.asOf, source: 'adoption depuis la couche' }));
+  document.querySelectorAll('[data-attach-right]').forEach(b =>
+    b.onclick = () => {
+      el('nmRight').value = b.dataset.attachRight;
+      el('nmBy').value = state.ui.reader;
+      el('nmRight').scrollIntoView({ block: 'center' });
+    });
+  document.querySelectorAll('[data-respond]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'respond', id: b.dataset.respond,
+      locutor: state.ui.reader, value: b.dataset.value }));
+  document.querySelectorAll('[data-merge-respond]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'respond', id: b.dataset.mergeRespond,
+      locutor: b.dataset.locutor, value: b.dataset.value }));
+  document.querySelectorAll('[data-reaffirm]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'reaffirm', id: b.dataset.reaffirm, by: state.ui.reader }));
+  document.querySelectorAll('[data-withdraw]').forEach(b =>
+    b.onclick = () => dispatch({ type: 'withdraw', id: b.dataset.withdraw }));
+}
+
+/* --- les contrôles statiques ------------------------------------- */
+
+el('reader').onchange = e => dispatch({ type: 'reader', value: e.target.value });
+el('asOf').onchange = e => dispatch({ type: 'asOf', value: e.target.value });
+el('layerLeft').onchange = e => dispatch({ type: 'layers', left: e.target.value, right: state.ui.layerRight });
+el('layerRight').onchange = e => dispatch({ type: 'layers', left: state.ui.layerLeft, right: e.target.value });
+el('reset').onclick = () => { state = seed(); scenario = null; stepIndex = 0; render(); };
+el('addStance').onclick = () => dispatch({ type: 'stance',
+  locutor: el('stLocutor').value, target: el('stTarget').value, kind: el('stKind').value,
+  date: el('stDate').value, source: el('stSource').value });
+el('addMerge').onclick = () => dispatch({ type: 'attach',
+  by: el('nmBy').value, left: el('nmLeft').value, right: el('nmRight').value, date: el('nmDate').value });
+
+render();
+</script>
+</html>
