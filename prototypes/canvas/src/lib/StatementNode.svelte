@@ -151,7 +151,7 @@
     background: #7d8a6b;
   }
 
-  .author.by-bruno .who-dot {
+  .author.by-villiers .who-dot {
     background: #b07a5c;
   }
 

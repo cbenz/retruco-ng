@@ -36,7 +36,7 @@ live in memory until the page is reloaded.
   Edges carry an arrowhead on the member that plays the target role; a symmetric
   relation carries none.
 - A stance is a line at the foot of the statement it targets, one per locutor:
-  `Moi · pour · 20 sept. 2026`, `Bruno · contre · 22 sept. 2026`. The line shows
+  `Moi · pour · 20 sept. 2026`, `Moi · à examiner · 4 oct. 2026`. The line shows
   who holds it, how, and **the date that person took the position**, which is not
   the statement's creation date. The sense is set as the wording of a relation,
   in plain text: `pour` and `contre` are not badges or tags, they are what links
@@ -49,9 +49,11 @@ live in memory until the page is reloaded.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.
-- The demo has two locutors only: me, and Bruno — an external locutor, not a
-  Retruco user. His phrase and his stance live in my space; they are read, not
-  held.
+- The demo has two locutors only: me, and Philippe de Villiers, who runs Puy du
+  Fou. He is the external locutor: not a Retruco user, and free to say the most
+  divisive thing on the canvas — *« Ce n'est pas une opinion : la République a
+  menti sur la Vendée, et le Puy du Fou se contente de le montrer. »* His statement
+  and his stance live in my space; they are read, not held.
 - A node coming from another space already has its style (grey text, dotted
   outline, washed fill). The demo contains none: another space is not another
   locutor.

@@ -39,7 +39,8 @@ export const STATEMENT_LABELS = {
 /** Who writes: a locutor is a node of the model, and every node has one. */
 export const LOCUTORS = {
   moi: { id: 'moi', name: 'Moi' },
-  bruno: { id: 'bruno', name: 'Bruno' },
+  // An external locutor: a public figure who does not use Retruco, read in my space.
+  villiers: { id: 'villiers', name: 'Philippe de Villiers' },
 };
 
 const frenchDate = new Intl.DateTimeFormat('fr-FR', {
@@ -114,7 +115,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'bruno',
+      author: 'moi',
       date: '2026-09-18',
       text: "Il accueille plus d'un million et demi de visiteurs par an, dont beaucoup de scolaires.",
     },
@@ -132,9 +133,9 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'moi',
+      author: 'villiers',
       date: '2026-10-02',
-      text: "Un parc d'attractions n'est pas un manuel : raconter un camp n'est pas le défendre.",
+      text: "Ce n'est pas une opinion : la République a menti sur la Vendée, et le Puy du Fou se contente de le montrer.",
     },
   ]);
 
@@ -179,7 +180,7 @@ class Graph {
 
   stances = $state([
     { id: 'p1', target: 's4', locutor: 'moi', kind: 'agree', date: '2026-09-20' },
-    { id: 'p2', target: 's4', locutor: 'bruno', kind: 'disagree', date: '2026-09-22' },
+    { id: 'p2', target: 'o1', locutor: 'villiers', kind: 'agree', date: '2026-10-02' },
     { id: 'p3', target: 'o1', locutor: 'moi', kind: 'examine', date: '2026-10-04' },
   ]);
 
