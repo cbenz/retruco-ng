@@ -20,10 +20,10 @@ live in memory until the page is reloaded.
 
 - A pan-and-zoom canvas, a dotted neutral background, a **Recadrer** button that
   fits the whole graph.
-- A statement is a box: its kind and its author in the header — `proposition` or
-  `question`, the glossary's words — its sentence, then a discreet line with its
-  **creation date** (`Écrite le 12 septembre 2026`, `Posée le 10 septembre 2026`
-  for a question). No identifier is ever shown, and a sentence stands on its own:
+- A statement is a box: its kind and its author in the header — `statement`, or
+  `question` for a question, the glossary's words — its sentence, then a discreet
+  line with its **creation date** (`Écrite le 12 septembre 2026`, `Posée le
+  10 septembre 2026` for a question). No identifier is ever shown, and a sentence stands on its own:
   a reformulation is the relation's business, not a phrase opener.
 - A relation is a node too, and it carries more than one label. Its header names
   the node kind (`relation`) and its kind from the relation dictionary —
@@ -54,7 +54,7 @@ live in memory until the page is reloaded.
   locutor.
 
 Screen vocabulary: node kinds and relation kinds carry the glossary's English
-names (`proposition`, `question`, `relation`, `inference`, `same-as`, `undercut`,
+names (`statement`, `question`, `relation`, `inference`, `same-as`, `undercut`,
 `rebut`, `answers`); the wording of a relation and the sense of a stance stay
 French (`donc`, `pour`, `contre`). A stance has no kind name of its own on
 screen.

@@ -58,6 +58,8 @@
           {/each}
         </select>
       </label>
+
+      <p class="hint">Affiché sur le canevas : «&nbsp;{STATEMENT_KINDS[kind]}&nbsp;»</p>
     {:else}
       <label class="field">
         <span class="caption">Kind</span>

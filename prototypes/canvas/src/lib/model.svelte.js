@@ -26,9 +26,13 @@ export const STANCE_LABELS = {
   examine: 'à examiner',
 };
 
-/** Statement kinds, named as in the glossary. */
+/**
+ * A statement is the node kind; `proposition` and `question` are the two shapes
+ * a statement takes. The screen names the node, not the shape, except for a
+ * question, whose glossary word is already `question`.
+ */
 export const STATEMENT_LABELS = {
-  proposition: 'proposition',
+  proposition: 'statement',
   question: 'question',
 };
 
