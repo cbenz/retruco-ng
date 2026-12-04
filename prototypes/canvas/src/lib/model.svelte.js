@@ -232,11 +232,6 @@ class Graph {
     s2: { x: 0, y: 470 },
     s4: { x: 780, y: 460 },
     o1: { x: 0, y: 740 },
-    // Relations sit on the edge that joins their members.
-    'r-ans': { x: 70, y: 118 },
-    'r-same': { x: 440, y: 208 },
-    'r-inf': { x: 490, y: 490 },
-    'r-und': { x: 300, y: 630 },
   });
 
   /** Node id whose editor is open, if any. */

@@ -1,7 +1,7 @@
 <script>
-  import { BaseEdge, getBezierPath, Position, useInternalNode } from '@xyflow/svelte';
+  import { BaseEdge, useInternalNode } from '@xyflow/svelte';
 
-  let { id, source, target, markerEnd, style } = $props();
+  let { id, source, target, data, markerEnd, style } = $props();
 
   const sourceNode = useInternalNode(() => ({ id: source }));
   const targetNode = useInternalNode(() => ({ id: target }));
@@ -16,57 +16,40 @@
     };
   }
 
-  /**
-   * Where the segment between two node centres crosses the border of `node`:
-   * the anchor is any point of the border, not one of four sides.
-   */
-  function borderPoint(node, other) {
+  /** Where the segment from a node's centre to `point` leaves the node's border. */
+  function borderToward(node, point) {
     const a = box(node);
-    const b = box(other);
     const cx = a.x + a.width / 2;
     const cy = a.y + a.height / 2;
+    const dx = point.x - cx;
+    const dy = point.y - cy;
     const w = a.width / 2;
     const h = a.height / 2;
-    if (!w || !h) return { x: cx, y: cy };
+    if (!w || !h || (!dx && !dy)) return { x: cx, y: cy };
 
-    const x = (b.x + b.width / 2 - cx) / (2 * w);
-    const y = (b.y + b.height / 2 - cy) / (2 * h);
-    const scale = 1 / (Math.abs(x) + Math.abs(y) || 1);
-    const sx = scale * x;
-    const sy = scale * y;
-
-    return { x: w * (sx + sy) + cx, y: h * (sy - sx) + cy };
+    const scale = 1 / Math.max(Math.abs(dx) / w, Math.abs(dy) / h);
+    return { x: cx + dx * scale, y: cy + dy * scale };
   }
 
-  function sideOf(box_, point) {
-    const tolerance = 1;
-    if (Math.abs(point.x - box_.x) <= tolerance) return Position.Left;
-    if (Math.abs(point.x - (box_.x + box_.width)) <= tolerance) return Position.Right;
-    if (Math.abs(point.y - box_.y) <= tolerance) return Position.Top;
-    return Position.Bottom;
-  }
-
+  /**
+   * The edge runs from its source to the point the relation card occupies, then on
+   * to its target: the card is laid over the bend, so it is never beside its edge.
+   */
   let path = $derived.by(() => {
     const from = sourceNode.current;
     const to = targetNode.current;
     if (!from || !to) return '';
 
-    const sourceBox = box(from);
-    const targetBox = box(to);
-    const start = borderPoint(from, to);
-    const end = borderPoint(to, from);
+    const via = data?.via;
+    if (!via) {
+      const start = borderToward(from, { ...box(to), x: box(to).x + box(to).width / 2, y: box(to).y + box(to).height / 2 });
+      const end = borderToward(to, { ...box(from), x: box(from).x + box(from).width / 2, y: box(from).y + box(from).height / 2 });
+      return `M ${start.x},${start.y} L ${end.x},${end.y}`;
+    }
 
-    const [d] = getBezierPath({
-      sourceX: start.x,
-      sourceY: start.y,
-      sourcePosition: sideOf(sourceBox, start),
-      targetX: end.x,
-      targetY: end.y,
-      targetPosition: sideOf(targetBox, end),
-      curvature: 0.3,
-    });
-
-    return d;
+    const start = borderToward(from, via);
+    const end = borderToward(to, via);
+    return `M ${start.x},${start.y} L ${via.x},${via.y} L ${end.x},${end.y}`;
   });
 </script>
 

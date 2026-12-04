@@ -1,6 +1,7 @@
 <script>
   import { Handle, Position } from '@xyflow/svelte';
   import { graph } from './model.svelte.js';
+  import LocutorTag from './LocutorTag.svelte';
 
   let { data } = $props();
 
@@ -27,7 +28,9 @@
 
   <span class="head">
     <span class="kind">{data.kindLabel}</span>
-    <span class="who">{data.locutorLabel}</span>
+    <span class="who">
+      <LocutorTag name={data.locutorLabel} tone={data.locutorTone} />
+    </span>
   </span>
 </div>
 

@@ -20,6 +20,57 @@
   const nodeTypes = { statement: StatementNode, relation: RelationNode };
   const edgeTypes = { floating: FloatingEdge };
 
+  const TONES = ['#7d8a6b', '#b07a5c', '#7a7f96', '#a08a5c'];
+
+  function toneOf(locutorId) {
+    const index = graph.locutors.findIndex((locutor) => locutor.id === locutorId);
+    return index >= 0 ? TONES[index % TONES.length] : '#b9b2a3';
+  }
+
+  /** Nominal card sizes, used to centre a relation card on its edge. */
+  const NOMINAL = {
+    statement: { width: 300, height: 112 },
+    question: { width: 340, height: 92 },
+    relation: { width: 190, height: 46 },
+  };
+
+  function sizeOf(node) {
+    if (!node || node.type === 'relation') return NOMINAL.relation;
+    return node.kind === 'question' ? NOMINAL.question : NOMINAL.statement;
+  }
+
+  /** Where the centre of a node sits, relations included (they follow their edge). */
+  function centerOf(id, seen = new Set()) {
+    const node = graph.node(id);
+    if (!node) return { x: 0, y: 0 };
+    if (node.type === 'relation') return relationCenter(node, seen);
+
+    const position = graph.positions[id] ?? { x: 0, y: 0 };
+    const size = sizeOf(node);
+    return { x: position.x + size.width / 2, y: position.y + size.height / 2 };
+  }
+
+  function relationCenter(relation, seen = new Set()) {
+    if (seen.has(relation.id)) return { x: 0, y: 0 };
+    seen.add(relation.id);
+
+    const pair = pairsOf(relation)[0];
+    if (!pair) return { x: 0, y: 0 };
+
+    const a = centerOf(pair[0], seen);
+    const b = centerOf(pair[1], seen);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  /** A relation card sits on the middle of the edge it decorates. */
+  function relationPosition(relation) {
+    const center = relationCenter(relation, new Set());
+    return {
+      x: center.x - NOMINAL.relation.width / 2,
+      y: center.y - NOMINAL.relation.height / 2,
+    };
+  }
+
   let readingDay = $derived(dayNumber(graph.readingDate));
 
   let nodes = $derived.by(() => {
@@ -37,6 +88,7 @@
           kind: statement.kind,
           locutor: statement.locutor,
           locutorLabel: graph.locutorName(statement.locutor),
+          locutorTone: toneOf(statement.locutor),
           dateLabel: formatDate(statement.date),
           createdLabel: statement.kind === 'question' ? 'Posée le' : 'Écrite le',
           muted: statement.space !== 'moi',
@@ -45,6 +97,7 @@
             .map((stance) => ({
               id: stance.id,
               locutorLabel: graph.locutorName(stance.locutor),
+              locutorTone: toneOf(stance.locutor),
               kind: stance.kind,
               dateLabel: formatShortDate(stance.date),
             })),
@@ -56,13 +109,15 @@
       list.push({
         id: relation.id,
         type: 'relation',
-        position: { ...graph.positions[relation.id] },
+        position: relationPosition(relation),
+        draggable: false,
         hidden: !graph.isRead(relation),
         data: {
           id: relation.id,
           relation: relation.relation,
           kindLabel: relation.relation,
           locutorLabel: graph.locutorName(relation.locutor),
+          locutorTone: toneOf(relation.locutor),
           muted: relation.space !== 'moi',
         },
       });
@@ -117,6 +172,7 @@
           sourceHandle: 'right',
           targetHandle: 'left',
           type: 'floating',
+          data: { via: relationCenter(relation, new Set()) },
           markerEnd: ARROWED.has(relation.relation)
             ? { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 }
             : undefined,

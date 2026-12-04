@@ -27,16 +27,18 @@ live in memory until the page is reloaded.
   — `inference`, `same-as`, `undercut`, `answers`, `rebut`, or any of the fourteen —
   and the name of its locutor. No `relation` label: a floating node on an edge is
   read as a relation. There is one edge per pair of members (a premise and the
-  conclusion; the two members of a binary relation), and the card is laid over it,
-  so no edge leaves the relation itself. The edge carries an arrowhead on the
-  member that plays the target role; a symmetric relation carries none.
+  conclusion; the two members of a binary relation), and the edge runs from its
+  source to the card, then on to its target, so the card is never beside its edge.
+  The edge carries an arrowhead on the member that plays the target role; a
+  symmetric relation carries none.
 - A stance is a node drawn folded at the foot of the node it targets: one line
   per stance, with the locutor's name, its kind (`agree`, `disagree`, `examine`)
   and **the date that person took the position**. Two locutors holding a position
   on the same statement draw two lines. The lines are read-only: stances are
   edited in the node's editor.
 - A locutor is a field, not a card: its name sits in the header of the node it
-  wrote. Drawing it was tried and reverted — see below.
+  wrote, and on each stance line, always with the same dot and the same colour.
+  Drawing it as a node was tried and reverted — see below.
 - **Double-click a card** to open its editor. It edits the node's `text` or
   `type`, its `kind`, its `locutor` and its `date`, and, for a statement, the
   stances held on it: each row changes the stance's `kind`, `locutor` and `date`,
@@ -106,7 +108,9 @@ locutor, without any of them owning it.
   `defeasible`, `fallacy`), which the screen does not show yet.
 - **An edge anchors anywhere on a node border.** A custom edge computes the point
   where the line between two node centres crosses each border, so an edge never
-  hangs off a fixed side and two edges may meet a card at two different points.
+  hangs off a fixed side and two edges may meet a card at two different points. It
+  is a straight segment: a bezier round a relation card looked arbitrary, and a
+  bend hidden behind the card says the same thing with less curve.
 - **Edge direction carries the target, not the order.** An inference has ordered
   members (premises, then conclusion) and the pill draws one edge per member, with
   a single arrowhead on the conclusion. What supports what is read from the arrow

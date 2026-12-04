@@ -1,6 +1,7 @@
 <script>
   import { Handle, Position } from '@xyflow/svelte';
   import { graph } from './model.svelte.js';
+  import LocutorTag from './LocutorTag.svelte';
 
   let { data } = $props();
 
@@ -26,8 +27,8 @@
 
   <header class="head">
     <span class="type">{data.kind}</span>
-    <span class={['author', 'by-' + data.locutor]}>
-      <span class="who-dot"></span>{data.locutorLabel}
+    <span class="author">
+      <LocutorTag name={data.locutorLabel} tone={data.locutorTone} />
     </span>
   </header>
 
@@ -44,7 +45,7 @@
     <ul class="stances">
       {#each data.stances as stance (stance.id)}
         <li class="stance">
-          <span class="who">{stance.locutorLabel}</span>
+          <LocutorTag name={stance.locutorLabel} tone={stance.locutorTone} />
           <span class={['sense', stance.kind]}>{stance.kind}</span>
           <time>{stance.dateLabel}</time>
         </li>
@@ -113,17 +114,6 @@
     text-transform: none;
     font-size: 11px;
     color: #5d564a;
-  }
-
-  .who-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #7d8a6b;
-  }
-
-  .author.by-villiers .who-dot {
-    background: #b07a5c;
   }
 
   .meta {
