@@ -41,27 +41,6 @@
     <span>{data.dateLabel}</span>
   </p>
 
-  {#if data.stances.length > 0}
-    <ul class="stances">
-      {#each data.stances as stance (stance.id)}
-        <li>
-          <button
-            class="stance"
-            title="Voir les positions sur cette phrase"
-            onclick={(event) => {
-              event.stopPropagation();
-              graph.listing = data.id;
-            }}
-            onpointerdown={(event) => event.stopPropagation()}
-          >
-            <span class="who">{stance.locutor}</span>
-            <span class={['sense', stance.kind]}>{stance.sense}</span>
-            <time datetime={stance.date}>{stance.dateLabel}</time>
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
 </div>
 
 <style>
@@ -165,64 +144,6 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #8a8172;
-  }
-
-  .stances {
-    margin: 6px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* One stance, one line: who holds it, how, and since when. */
-  .stance {
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    width: 100%;
-    padding: 4px 0 3px;
-    border: 0;
-    border-top: 1px solid #ece8de;
-    background: none;
-    color: #5d564a;
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size: 11.5px;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .stance:hover .who {
-    color: #26221c;
-  }
-
-  /* The sense is a relation's wording, not a tag: plain text, set in the
-     locutor's line, so a stance reads as `Moi — pour — 20 sept. 2026`. */
-  .sense {
-    font-size: 11px;
-  }
-
-  .sense::before {
-    content: '·';
-    margin-right: 7px;
-    color: #cfc9bd;
-  }
-
-  .sense.agree {
-    color: #3d5530;
-  }
-
-  .sense.disagree {
-    color: #7a3a2c;
-  }
-
-  .sense.examine {
-    color: #6b6047;
-  }
-
-  .stance time {
-    margin-left: auto;
-    color: #8a8172;
-    font-size: 10.5px;
-    white-space: nowrap;
   }
 
   /* A node from another space reads muted: grey text, dotted outline, pale fill. */

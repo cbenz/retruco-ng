@@ -35,17 +35,16 @@ live in memory until the page is reloaded.
   free text: the editor picks the kind, and the dictionary supplies the wording.
   Edges carry an arrowhead on the member that plays the target role; a symmetric
   relation carries none.
-- A stance is a line at the foot of the statement it targets, one per locutor:
-  `Moi · pour · 20 sept. 2026`, `Moi · à examiner · 4 oct. 2026`. The line shows
-  who holds it, how, and **the date that person took the position**, which is not
-  the statement's creation date. The sense is set as the wording of a relation,
-  in plain text: `pour` and `contre` are not badges or tags, they are what links
-  a locutor to a statement. Clicking the line opens the list of stances on that
-  statement.
+- A stance is a node of its own, drawn as a small card: header `stance`, the
+  locutor's name, then the sense and **the date that person took the position**
+  (`pour`, `20 sept. 2026`). One edge leaves the stance and points at the node it
+  targets, with an arrowhead — a statement, a relation, or another stance. Two
+  locutors holding a position on the same statement draw two stance nodes, each
+  with its own date.
 - A small **Edit** button in each card header opens its editor — a statement's
-  text, kind and date, or a relation's kind and date. A click on the card itself
-  does nothing (the card only drags), so reading never opens a modal. Closing the
-  editor writes the draft back in memory.
+  text, kind and date, a relation's kind and date, a stance's kind and date. A
+  click on the card itself does nothing (the card only drags), so reading never
+  opens a modal. Closing the editor writes the draft back in memory.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.
@@ -58,22 +57,35 @@ live in memory until the page is reloaded.
   outline, washed fill). The demo contains none: another space is not another
   locutor.
 
-Screen vocabulary: node kinds and relation kinds carry the glossary's English
-names (`statement`, `question`, `relation`, `inference`, `same-as`, `undercut`,
-`rebut`, `answers`); the wording of a relation and the sense of a stance stay
-French (`donc`, `pour`, `contre`). A stance has no kind name of its own on
-screen.
+Screen vocabulary: node kinds, relation kinds and stance kinds carry the
+glossary's English names (`statement`, `question`, `relation`, `stance`,
+`inference`, `same-as`, `undercut`, `rebut`, `answers`, `agree`, `disagree`,
+`examine`); the wording a relation shows and the sense a stance shows stay French
+(`donc`, `pour`, `contre`, `à examiner`).
+
+## Attribution and position are two different things
+
+`docs/model.md` gives a node a `locutor` field: who wrote it. A stance is a node
+with a `locutor` field too, plus a target, a kind and a date. So:
+
+- *Someone said this* is the header of the card — the node's own `locutor`.
+- *Someone holds or rejects this* is a stance node, aimed at the card.
+
+They are separate because neither implies the other: I can agree with Villiers'
+sentence without having written it, and quoting someone is not endorsing them.
+That is also why a statement can be the target of several stances, one per
+locutor, without any of them owning it.
 
 ## Where the drawing decides beyond the model
 
-- **A stance is a line, not a node on the canvas.** The model makes it a node — a
-  relation between a locutor and a target, reified so it can carry a kind, a date
-  and a source — and the screen folds it onto its target. The reader gains
-  who-holds-what-since-when in one glance, and the stance loses its own address: it
-  cannot be cited or linked like a node.
-- **Creation date and stance date are drawn side by side.** They are two different
-  acts: the statement is written on one day, the position is taken on another. The
-  box labels the first (`Écrite le`), the stance line carries the second.
+- **A stance is a node, but a locutor is not drawn.** Every node kind is on the
+  canvas, including stances, so a stance can be pointed at and contested like
+  anything else. Locutors stay in the headers: they are refered to by a field, not
+  by a member, and drawing them would add one box per speaker and a long edge per
+  position.
+- **Creation date and stance date are drawn apart.** They are two different acts:
+  the statement is written on one day, the position is taken on another. The box
+  labels the first (`Écrite le`), the stance card carries the second.
 - **The relation kind is on screen.** Issue #10 asked for no type name; showing the
   kind from the dictionary answers a simpler need (a relation is a node with a
   type, not a free label), and it is the one place where the prototype contradicts

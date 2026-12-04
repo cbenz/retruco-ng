@@ -15,11 +15,11 @@
   } from './lib/model.svelte.js';
   import StatementNode from './lib/StatementNode.svelte';
   import RelationNode from './lib/RelationNode.svelte';
+  import StanceNode from './lib/StanceNode.svelte';
   import NodeEditor from './lib/NodeEditor.svelte';
-  import StanceList from './lib/StanceList.svelte';
   import Recadrer from './lib/Recadrer.svelte';
 
-  const nodeTypes = { statement: StatementNode, relation: RelationNode };
+  const nodeTypes = { statement: StatementNode, relation: RelationNode, stance: StanceNode };
 
   /**
    * Hand-laid ports: which side of a relation reaches which side of a member.
@@ -43,6 +43,9 @@
       { source: 'left', target: 'right' },
       { source: 'top', target: 'bottom' },
     ],
+    p1: [{ source: 'left', target: 'right' }],
+    p2: [{ source: 'top', target: 'bottom' }],
+    p3: [{ source: 'left', target: 'right' }],
   };
 
   let readingDay = $derived(dayNumber(graph.readingDate));
@@ -65,14 +68,6 @@
           dateLabel: formatDate(statement.date),
           createdLabel: statement.kind === 'question' ? 'Posée le' : 'Écrite le',
           muted: statement.space !== 'moi',
-          stances: graph.stancesOn(statement.id).map((stance) => ({
-            id: stance.id,
-            locutor: LOCUTORS[stance.locutor]?.name ?? stance.locutor,
-            kind: stance.kind,
-            sense: STANCE_LABELS[stance.kind],
-            date: stance.date,
-            dateLabel: formatShortDate(stance.date),
-          })),
         },
       });
     }
@@ -89,6 +84,23 @@
           kindLabel: relation.relation,
           label: graph.label(relation),
           muted: relation.space !== 'moi',
+        },
+      });
+    }
+
+    for (const stance of graph.stances) {
+      list.push({
+        id: stance.id,
+        type: 'stance',
+        position: { ...graph.positions[stance.id] },
+        hidden: !graph.isRead(stance),
+        data: {
+          id: stance.id,
+          locutorLabel: LOCUTORS[stance.locutor]?.name ?? stance.locutor,
+          kind: stance.kind,
+          sense: STANCE_LABELS[stance.kind],
+          dateLabel: formatShortDate(stance.date),
+          muted: stance.space !== 'moi',
         },
       });
     }
@@ -136,6 +148,25 @@
       });
     }
 
+    for (const stance of graph.stances) {
+      if (!graph.isRead(stance)) continue;
+
+      const target = graph.node(stance.target);
+      if (!target || !graph.isRead(target)) continue;
+
+      const port = PORTS[stance.id]?.[0] ?? { source: 'right', target: 'left' };
+
+      list.push({
+        id: `${stance.id}-${stance.target}`,
+        source: stance.id,
+        target: stance.target,
+        sourceHandle: port.source,
+        targetHandle: port.target,
+        type: 'default',
+        markerEnd: { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 },
+      });
+    }
+
     return list;
   });
 
@@ -145,22 +176,10 @@
     if (node.type === 'statement') {
       return { id: node.id, type: 'statement', text: node.text, kind: node.kind, date: node.date };
     }
+    if (node.type === 'stance') {
+      return { id: node.id, type: 'stance', kind: node.kind, date: node.date };
+    }
     return { id: node.id, type: 'relation', relation: node.relation, date: node.date };
-  });
-
-  let listing = $derived.by(() => {
-    const node = graph.listing ? graph.statement(graph.listing) : null;
-    if (!node || !graph.isRead(node)) return null;
-    return {
-      node,
-      stances: graph.stancesOn(node.id).map((stance) => ({
-        id: stance.id,
-        locutor: LOCUTORS[stance.locutor]?.name ?? stance.locutor,
-        kind: stance.kind,
-        sense: STANCE_LABELS[stance.kind],
-        dateLabel: formatDate(stance.date),
-      })),
-    };
   });
 </script>
 
@@ -208,19 +227,10 @@
   <NodeEditor
     node={editing}
     dictionary={RELATION_LABELS}
+    stances={STANCE_LABELS}
     oncommit={(patch) => graph.update(editing.id, patch)}
     onclose={() => {
       graph.editing = null;
-    }}
-  />
-{/if}
-
-{#if listing}
-  <StanceList
-    node={listing.node}
-    stances={listing.stances}
-    onclose={() => {
-      graph.listing = null;
     }}
   />
 {/if}

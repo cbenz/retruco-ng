@@ -178,10 +178,39 @@ class Graph {
     },
   ]);
 
+  /**
+   * Stances are nodes: a locutor (field), a target (field), a kind and a date.
+   * Two locutors may hold a stance on the same statement; each stance is its own
+   * node, dated and sourceable.
+   */
   stances = $state([
-    { id: 'p1', target: 's4', locutor: 'moi', kind: 'agree', date: '2026-09-20' },
-    { id: 'p2', target: 'o1', locutor: 'villiers', kind: 'agree', date: '2026-10-02' },
-    { id: 'p3', target: 'o1', locutor: 'moi', kind: 'examine', date: '2026-10-04' },
+    {
+      id: 'p1',
+      type: 'stance',
+      space: 'moi',
+      locutor: 'moi',
+      target: 's4',
+      kind: 'agree',
+      date: '2026-09-20',
+    },
+    {
+      id: 'p2',
+      type: 'stance',
+      space: 'moi',
+      locutor: 'villiers',
+      target: 'o1',
+      kind: 'agree',
+      date: '2026-10-02',
+    },
+    {
+      id: 'p3',
+      type: 'stance',
+      space: 'moi',
+      locutor: 'moi',
+      target: 'o1',
+      kind: 'examine',
+      date: '2026-10-04',
+    },
   ]);
 
   /** Hand-placed layout; dragging a node writes back here. */
@@ -196,13 +225,13 @@ class Graph {
     s4: { x: 780, y: 445 },
     o1: { x: 0, y: 730 },
     'r-und': { x: 420, y: 760 },
+    p1: { x: 1200, y: 470 },
+    p2: { x: 180, y: 1000 },
+    p3: { x: 600, y: 1000 },
   });
 
   /** Node id whose editor is open, if any. */
   editing = $state(null);
-  /** Statement id whose stance list is open, if any. */
-  listing = $state(null);
-
   isRead(node) {
     return dayNumber(node.date) <= dayNumber(this.readingDate);
   }
@@ -215,26 +244,21 @@ class Graph {
     return this.relations.find((r) => r.id === id);
   }
 
+  stance(id) {
+    return this.stances.find((s) => s.id === id);
+  }
+
   node(id) {
-    return this.statement(id) ?? this.relation(id);
+    return this.statement(id) ?? this.relation(id) ?? this.stance(id);
   }
 
   label(relation) {
     return RELATION_LABELS[relation.relation] ?? '';
   }
 
-  stancesOn(nodeId) {
-    return this.stances.filter((stance) => stance.target === nodeId && this.isRead(stance));
-  }
-
   update(id, patch) {
-    const statement = this.statement(id);
-    if (statement) {
-      Object.assign(statement, patch);
-      return;
-    }
-    const relation = this.relation(id);
-    if (relation) Object.assign(relation, patch);
+    const node = this.node(id);
+    if (node) Object.assign(node, patch);
   }
 
   move(nodes) {
