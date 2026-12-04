@@ -17,33 +17,51 @@
   <Handle type="target" position={Position.Top} id="top" style={hidden} tabindex={-1} />
   <Handle type="target" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
-  <span class="type">Lien</span>
+  <span class="head">
+    <span class="type">relation</span>
+    <span class="kind">{data.kindLabel}</span>
+  </span>
   <span class="label">{data.label}</span>
 </div>
 
 <style>
   .pill {
     display: inline-flex;
-    align-items: baseline;
-    gap: 7px;
-    padding: 4px 13px 5px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 13px 7px;
     border: 1px solid #c4bcac;
-    border-radius: 999px;
+    border-radius: 5px;
     background: #f1ede3;
     color: #4a4335;
     font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 12.5px;
+    line-height: 1.35;
     white-space: nowrap;
     box-shadow: 0 1px 2px rgb(40 34 24 / 6%);
     cursor: pointer;
   }
 
-  .type {
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     font-size: 9px;
     letter-spacing: 0.09em;
     text-transform: uppercase;
+  }
+
+  .type {
     color: #a89e8b;
+  }
+
+  /* The type name comes from the relation dictionary, in the glossary's words. */
+  .kind {
+    color: #6f6757;
+    letter-spacing: 0.05em;
+    text-transform: none;
+    font-size: 10.5px;
   }
 
   .pill.inference {
@@ -62,6 +80,12 @@
     background: #f6e8e4;
     border-color: #d9b9ae;
     color: #74382a;
+  }
+
+  .pill.rebut {
+    background: #f7ece6;
+    border-color: #dfc3b2;
+    color: #7a4530;
   }
 
   .pill.answers {

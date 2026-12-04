@@ -20,17 +20,23 @@ live in memory until the page is reloaded.
 
 - A pan-and-zoom canvas, a dotted neutral background, a **Recadrer** button that
   fits the whole graph.
-- A statement is a box: its type and its author in the header, its sentence, then
-  a discreet line with its **creation date** (`Écrite le 12 septembre 2026`, `Posée
-  le 10 septembre 2026` for a question). No identifier is ever shown.
-- A relation is a node too, drawn as a narrow pill carrying its screen wording:
-  **répond à** (an answer and its question), **donc** (premises, conclusion), **la
-  même chose, dit autrement** (two formulations, one edge per member), **attaque
-  le passage** (an objection, and the inference it attacks — the relation targets
-  the relation node, not its ends). Edges carry an arrowhead on the member that
-  plays the target role; a symmetric relation carries none.
+- A statement is a box: its kind and its author in the header — `proposition` or
+  `question`, the glossary's words — its sentence, then a discreet line with its
+  **creation date** (`Écrite le 12 septembre 2026`, `Posée le 10 septembre 2026`
+  for a question). No identifier is ever shown, and a sentence stands on its own:
+  a reformulation is the relation's business, not a phrase opener.
+- A relation is a node too, and it carries more than one label. Its header names
+  the node kind (`relation`) and its kind from the relation dictionary —
+  `inference`, `same-as`, `undercut`, `rebut`, `answers` — while its body carries
+  the wording that kind shows: **donc** (premises, conclusion), **la même chose,
+  dit autrement** (two formulations, one edge per member), **attaque le passage**
+  (an objection, and the inference it attacks — the relation targets the relation
+  node, not its ends), **répond à** (an answer and its question). Wording is not
+  free text: the editor picks the kind, and the dictionary supplies the wording.
+  Edges carry an arrowhead on the member that plays the target role; a symmetric
+  relation carries none.
 - A stance is a line at the foot of the statement it targets, one per locutor:
-  `moi pour 20 sept. 2026`, `bruno contre 22 sept. 2026`. The line shows who holds
+  `Moi pour 20 sept. 2026`, `Bruno contre 22 sept. 2026`. The line shows who holds
   it, how, and **the date that person took the position**, which is not the
   statement's creation date. Clicking the line opens the list of stances on that
   statement.
@@ -47,8 +53,11 @@ live in memory until the page is reloaded.
   outline, washed fill). The demo contains none: another space is not another
   locutor.
 
-The screen never names a model type: no `inference`, `undercut`, `same-as`,
-`answers`, `Stance` or `Relation` is visible anywhere.
+Screen vocabulary: node kinds and relation kinds carry the glossary's English
+names (`proposition`, `question`, `relation`, `inference`, `same-as`, `undercut`,
+`rebut`, `answers`); the wording of a relation and the sense of a stance stay
+French (`donc`, `pour`, `contre`). A stance has no kind name of its own on
+screen.
 
 ## Where the drawing decides beyond the model
 
@@ -59,9 +68,15 @@ The screen never names a model type: no `inference`, `undercut`, `same-as`,
 - **Creation date and stance date are drawn side by side.** They are two different
   acts: the statement is written on one day, the position is taken on another. The
   box labels the first (`Écrite le`), the stance line carries the second.
+- **The relation kind is on screen.** Issue #10 asked for no type name; showing the
+  kind from the dictionary answers a simpler need (a relation is a node with a
+  type, not a free label), and it is the one place where the prototype contradicts
+  the issue. Wording stays French, kind names stay English, as in the glossary.
 - **A relation has no visible author.** Every relation pill is mine in this demo, so
-  the pill stays a word and the author is not drawn. When an external locutor
-  asserts a relation, the pill will need the same author dot as a statement.
+  the pill stays a kind and a wording; the author is not drawn. When an external
+  locutor asserts a relation, the pill will need the same author dot as a
+  statement, and the same goes for the kind's own attributes (`scheme`,
+  `defeasible`, `fallacy`), which the screen does not show yet.
 - **Edge direction carries the target, not the order.** An inference has ordered
   members (premises, then conclusion) and the pill draws one edge per member, with
   a single arrowhead on the conclusion. What supports what is read from the arrow

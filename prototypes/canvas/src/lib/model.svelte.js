@@ -7,11 +7,15 @@
  * `App.svelte` folds them into the badge rows.
  */
 
-/** Screen wording of each relation type. No type name is ever shown. */
+/**
+ * The relation dictionary: the types the screen knows, and the wording each one
+ * shows. A relation node picks one of these; it cannot invent its wording.
+ */
 export const RELATION_LABELS = {
   inference: 'donc',
   'same-as': 'la même chose, dit autrement',
   undercut: 'attaque le passage',
+  rebut: 'attaque la conclusion',
   answers: 'répond à',
 };
 
@@ -22,9 +26,9 @@ export const STANCE_LABELS = {
   examine: 'à examiner',
 };
 
-/** Screen wording of each statement kind. */
+/** Statement kinds, named as in the glossary. */
 export const STATEMENT_LABELS = {
-  proposition: 'phrase',
+  proposition: 'proposition',
   question: 'question',
 };
 
@@ -99,7 +103,7 @@ class Graph {
       kind: 'proposition',
       author: 'moi',
       date: '2026-09-12',
-      text: "Autrement dit : ce parc raconte la Révolution comme une résistance qui avait raison d'être.",
+      text: "Ce parc raconte la Révolution comme une résistance qui avait raison d'être.",
     },
     {
       id: 's2',
@@ -211,7 +215,7 @@ class Graph {
   }
 
   label(relation) {
-    return relation.label ?? RELATION_LABELS[relation.relation] ?? '';
+    return RELATION_LABELS[relation.relation] ?? '';
   }
 
   stancesOn(nodeId) {

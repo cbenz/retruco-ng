@@ -1,20 +1,23 @@
 <script>
   import { untrack } from 'svelte';
+  import { STATEMENT_LABELS as STATEMENT_KINDS } from './model.svelte.js';
 
-  let { node, oncommit, onclose } = $props();
+  let { node, dictionary, oncommit, onclose } = $props();
 
   // The editor works on a draft; closing it commits the draft back to the graph.
   let isStatement = $derived(node.type === 'statement');
   let text = $state(untrack(() => node.text ?? ''));
   let kind = $state(untrack(() => node.kind ?? 'proposition'));
-  let label = $state(untrack(() => node.label ?? ''));
+  let relation = $state(untrack(() => node.relation ?? Object.keys(dictionary)[0]));
   let date = $state(untrack(() => node.date ?? ''));
+
+  let wording = $derived(dictionary[relation] ?? '');
 
   function close() {
     if (isStatement) {
       oncommit({ text: text.trim(), kind, date });
     } else {
-      oncommit({ label, date });
+      oncommit({ relation, date });
     }
     onclose();
   }
@@ -36,7 +39,7 @@
     class="sheet"
     role="dialog"
     aria-modal="true"
-    aria-label={isStatement ? 'Modifier cette phrase' : 'Modifier ce lien'}
+    aria-label={isStatement ? 'Modifier cette phrase' : 'Modifier cette relation'}
     tabindex="-1"
     onclick={(event) => event.stopPropagation()}
     onkeydown={(event) => event.stopPropagation()}
@@ -50,15 +53,22 @@
       <label class="field">
         <span class="caption">Kind</span>
         <select bind:value={kind}>
-          <option value="proposition">affirmation</option>
-          <option value="question">question</option>
+          {#each Object.keys(STATEMENT_KINDS) as entry (entry)}
+            <option value={entry}>{entry}</option>
+          {/each}
         </select>
       </label>
     {:else}
       <label class="field">
-        <span class="caption">Libellé</span>
-        <input bind:value={label} type="text" />
+        <span class="caption">Kind</span>
+        <select bind:value={relation}>
+          {#each Object.keys(dictionary) as entry (entry)}
+            <option value={entry}>{entry}</option>
+          {/each}
+        </select>
       </label>
+
+      <p class="hint">Affiché sur le canevas : «&nbsp;{wording}&nbsp;»</p>
     {/if}
 
     <label class="field">
@@ -126,6 +136,12 @@
     font-size: 15px;
     line-height: 1.45;
     resize: vertical;
+  }
+
+  .hint {
+    margin: -8px 0 16px;
+    color: #8a8172;
+    font-size: 12px;
   }
 
   .actions {

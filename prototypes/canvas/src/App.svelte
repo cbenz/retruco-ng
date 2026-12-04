@@ -10,6 +10,7 @@
     TODAY,
     STATEMENT_LABELS,
     STANCE_LABELS,
+    RELATION_LABELS,
     LOCUTORS,
   } from './lib/model.svelte.js';
   import StatementNode from './lib/StatementNode.svelte';
@@ -84,6 +85,7 @@
         hidden: !graph.isRead(relation),
         data: {
           relation: relation.relation,
+          kindLabel: relation.relation,
           label: graph.label(relation),
           muted: relation.space !== 'moi',
         },
@@ -142,7 +144,7 @@
     if (node.type === 'statement') {
       return { id: node.id, type: 'statement', text: node.text, kind: node.kind, date: node.date };
     }
-    return { id: node.id, type: 'relation', label: graph.label(node), date: node.date };
+    return { id: node.id, type: 'relation', relation: node.relation, date: node.date };
   });
 
   let listing = $derived.by(() => {
@@ -207,6 +209,7 @@
 {#if editing}
   <NodeEditor
     node={editing}
+    dictionary={RELATION_LABELS}
     oncommit={(patch) => graph.update(editing.id, patch)}
     onclose={() => {
       graph.editing = null;
