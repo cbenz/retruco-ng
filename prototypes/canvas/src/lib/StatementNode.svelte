@@ -38,30 +38,19 @@
     <span>{data.dateLabel}</span>
   </p>
 
+  <!-- Stances are nodes, drawn folded at the foot of the node they target.
+       They are edited in the node editor, not here. -->
   {#if data.stances.length > 0}
-    <!-- Stances are nodes, drawn folded at the foot of the node they target. -->
     <ul class="stances">
       {#each data.stances as stance (stance.id)}
-        <li>
-          <button
-            class="stance"
-            title="Modifier cette stance"
-            onclick={(event) => {
-              event.stopPropagation();
-              graph.editing = stance.id;
-            }}
-            onpointerdown={(event) => event.stopPropagation()}
-            ondblclick={(event) => event.stopPropagation()}
-          >
-            <span class="who">{stance.locutorLabel}</span>
-            <span class={['sense', stance.kind]}>{stance.kind}</span>
-            <time>{stance.dateLabel}</time>
-          </button>
+        <li class="stance">
+          <span class="who">{stance.locutorLabel}</span>
+          <span class={['sense', stance.kind]}>{stance.kind}</span>
+          <time>{stance.dateLabel}</time>
         </li>
       {/each}
     </ul>
   {/if}
-
 </div>
 
 <style>
@@ -160,20 +149,11 @@
     display: flex;
     align-items: baseline;
     gap: 7px;
-    width: 100%;
     padding: 4px 0 3px;
-    border: 0;
     border-top: 1px solid #ece8de;
-    background: none;
     color: #5d564a;
     font-family: ui-sans-serif, system-ui, sans-serif;
     font-size: 11.5px;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .stance:hover .who {
-    color: #26221c;
   }
 
   .sense {

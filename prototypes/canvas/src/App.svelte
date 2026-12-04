@@ -139,13 +139,35 @@
     const node = graph.editing ? graph.node(graph.editing) : null;
     if (!node || !graph.isRead(node)) return null;
     if (node.type === 'statement') {
-      return { id: node.id, type: 'statement', text: node.text, kind: node.kind, date: node.date };
+      return {
+        id: node.id,
+        type: 'statement',
+        text: node.text,
+        kind: node.kind,
+        locutor: node.locutor ?? '',
+        date: node.date,
+        stances: graph.stances
+          .filter((stance) => stance.target === node.id)
+          .map((stance) => ({
+            key: stance.id,
+            id: stance.id,
+            kind: stance.kind,
+            locutor: stance.locutor,
+            date: stance.date,
+          })),
+      };
     }
     if (node.type === 'stance') {
-      return { id: node.id, type: 'stance', kind: node.kind, date: node.date };
+      return null;
     }
     if (node.type === 'relation') {
-      return { id: node.id, type: 'relation', relation: node.relation, date: node.date };
+      return {
+        id: node.id,
+        type: 'relation',
+        relation: node.relation,
+        locutor: node.locutor ?? '',
+        date: node.date,
+      };
     }
     return null;
   });
@@ -195,8 +217,20 @@
   <NodeEditor
     node={editing}
     dictionary={RELATION_TYPES}
-    stances={STANCE_KINDS}
-    oncommit={(patch) => graph.update(editing.id, patch)}
+    stanceKinds={STANCE_KINDS}
+    locutors={graph.locutors}
+    stances={editing.stances ?? []}
+    oncreatelocutor={(name, kind) => graph.addLocutor(name, kind)}
+    oncommit={(patch) => {
+      graph.update(editing.id, {
+        text: patch.text,
+        kind: patch.kind,
+        relation: patch.relation,
+        locutor: patch.locutor,
+        date: patch.date,
+      });
+      if (patch.stances) graph.setStances(editing.id, patch.stances);
+    }}
     onclose={() => {
       graph.editing = null;
     }}

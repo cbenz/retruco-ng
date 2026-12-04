@@ -30,13 +30,21 @@ live in memory until the page is reloaded.
 - A stance is a node drawn folded at the foot of the node it targets: one line
   per stance, with the locutor's name, its kind (`agree`, `disagree`, `examine`)
   and **the date that person took the position**. Two locutors holding a position
-  on the same statement draw two lines. Clicking a line opens its editor.
+  on the same statement draw two lines. The lines are read-only: stances are
+  edited in the node's editor.
 - A locutor is a field, not a card: its name sits in the header of the node it
   wrote. Drawing it was tried and reverted — see below.
-- **Double-click a card** to open its editor: a statement's `text`, `kind` and
-  `date`, a relation's `type` and `date`. A stance line is clicked once. A single
-  click on a card does nothing, so reading never opens a modal. Closing the editor
-  writes the draft back in memory.
+- **Double-click a card** to open its editor. It edits the node's `text` or
+  `type`, its `kind`, its `locutor` and its `date`, and, for a statement, the
+  stances held on it: each row changes the stance's `kind`, `locutor` and `date`,
+  `×` deletes the stance node, `+ stance` adds a draft one. A single click on a
+  card does nothing, so reading never opens a modal. Closing the editor writes the
+  draft back in memory.
+- A locutor is a field, but it can be edited or created from its select: `aucun`
+  clears it — the model allows a node with no locutor, whose author is unknown —
+  and `+ nouveau locutor` opens a name and a kind (`user` or `external`) without
+  leaving the dialog. The locutor node itself is created at once; the node that
+  points at it only records the choice when the dialog closes.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.

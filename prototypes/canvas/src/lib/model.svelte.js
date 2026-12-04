@@ -265,8 +265,59 @@ class Graph {
     return this.locutors.find((l) => l.id === id);
   }
 
+  /** A locutor is a node: creating one adds a node to the list. */
+  addLocutor(name, kind) {
+    const id = `locutor-${this.locutors.length + 1}`;
+    this.locutors.push({
+      id,
+      type: 'locutor',
+      space: 'moi',
+      kind,
+      name,
+      date: this.readingDate,
+    });
+    return id;
+  }
+
   locutorName(id) {
     return this.locutor(id)?.name ?? 'unknown';
+  }
+
+  /**
+   * Replace the stances held on one target. A stance is a node, so deleting one
+   * deletes a node, and a new draft row creates one.
+   */
+  setStances(target, drafts) {
+    const kept = new Set(drafts.map((draft) => draft.id).filter(Boolean));
+
+    for (const stance of this.stances.filter((stance) => stance.target === target)) {
+      if (!kept.has(stance.id)) {
+        this.stances.splice(this.stances.indexOf(stance), 1);
+      }
+    }
+
+    for (const draft of drafts) {
+      if (draft.id) {
+        const stance = this.stance(draft.id);
+        if (stance) {
+          Object.assign(stance, {
+            kind: draft.kind,
+            locutor: draft.locutor,
+            date: draft.date,
+          });
+        }
+      } else {
+        this.stances.push({
+          id: `stance-${this.stances.length + 1}-${target}`,
+          type: 'stance',
+          space: 'moi',
+          locutor: draft.locutor,
+          target,
+          kind: draft.kind,
+          date: draft.date,
+        });
+      }
+    }
   }
 
   node(id) {
@@ -275,7 +326,10 @@ class Graph {
 
   update(id, patch) {
     const node = this.node(id);
-    if (node) Object.assign(node, patch);
+    if (!node) return;
+    for (const [key, value] of Object.entries(patch)) {
+      if (value !== undefined) node[key] = value;
+    }
   }
 
   move(nodes) {
