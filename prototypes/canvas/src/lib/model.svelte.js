@@ -227,15 +227,16 @@ class Graph {
   /** Hand-placed layout; dragging a node writes back here. */
   positions = $state({
     q1: { x: 0, y: 0 },
-    'r-ans': { x: 330, y: 95 },
-    s1: { x: 0, y: 180 },
-    'r-same': { x: 390, y: 215 },
-    s3: { x: 780, y: 170 },
-    s2: { x: 0, y: 455 },
-    'r-inf': { x: 390, y: 480 },
-    s4: { x: 780, y: 445 },
-    o1: { x: 0, y: 730 },
-    'r-und': { x: 420, y: 760 },
+    s1: { x: 0, y: 200 },
+    s3: { x: 780, y: 190 },
+    s2: { x: 0, y: 470 },
+    s4: { x: 780, y: 460 },
+    o1: { x: 0, y: 740 },
+    // Relations sit on the edge that joins their members.
+    'r-ans': { x: 70, y: 118 },
+    'r-same': { x: 440, y: 208 },
+    'r-inf': { x: 490, y: 490 },
+    'r-und': { x: 300, y: 630 },
   });
 
   /** Node id whose editor is open, if any. */

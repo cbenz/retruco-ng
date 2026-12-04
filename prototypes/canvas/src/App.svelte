@@ -13,34 +13,12 @@
   } from './lib/model.svelte.js';
   import StatementNode from './lib/StatementNode.svelte';
   import RelationNode from './lib/RelationNode.svelte';
+  import FloatingEdge from './lib/FloatingEdge.svelte';
   import NodeEditor from './lib/NodeEditor.svelte';
   import Recadrer from './lib/Recadrer.svelte';
 
   const nodeTypes = { statement: StatementNode, relation: RelationNode };
-
-  /**
-   * Hand-laid ports: which side of a relation reaches which side of a member.
-   * A relation node is a node, so it has no inherent direction on screen.
-   */
-  const PORTS = {
-    'r-ans': [
-      { source: 'bottom', target: 'right' },
-      { source: 'top', target: 'right' },
-    ],
-    'r-same': [
-      { source: 'left', target: 'right' },
-      { source: 'right', target: 'left' },
-    ],
-    'r-inf': [
-      { source: 'top', target: 'bottom' },
-      { source: 'left', target: 'right' },
-      { source: 'right', target: 'left' },
-    ],
-    'r-und': [
-      { source: 'left', target: 'right' },
-      { source: 'top', target: 'bottom' },
-    ],
-  };
+  const edgeTypes = { floating: FloatingEdge };
 
   let readingDay = $derived(dayNumber(graph.readingDate));
 
@@ -84,6 +62,7 @@
           id: relation.id,
           relation: relation.relation,
           kindLabel: relation.relation,
+          locutorLabel: graph.locutorName(relation.locutor),
           muted: relation.space !== 'moi',
         },
       });
@@ -93,16 +72,28 @@
   });
 
   /**
-   * Which member the arrows point at, per relation type: the conclusion for an
-   * inference, the question for an answer, the inference for an attack. A
-   * same-as is symmetric, so it carries no arrow.
+   * A relation is a node decorating one edge between two of its members, not a
+   * hub with one edge per member. Premises reach the conclusion; a binary
+   * relation gets one edge between its two members.
    */
-  const ARROW_ON = { inference: -1, answers: 1, undercut: 1, 'same-as': null };
+  const PAIRS = {
+    'r-ans': [['s1', 'q1']],
+    'r-same': [['s1', 's3']],
+    'r-inf': [
+      ['s1', 's4'],
+      ['s2', 's4'],
+    ],
+    'r-und': [['o1', 'r-inf']],
+  };
 
-  function arrowIndex(relation, count) {
-    const rule = ARROW_ON[relation.relation] ?? null;
-    if (rule === null) return null;
-    return rule === -1 ? count - 1 : rule;
+  /** Relations whose edge carries an arrowhead on its target member. */
+  const ARROWED = new Set(['inference', 'answers', 'undercut', 'rebut', 'undermine']);
+
+  function pairsOf(relation) {
+    const known = PAIRS[relation.id];
+    if (known) return known;
+    const [first, ...rest] = relation.members;
+    return rest.map((member) => [first, member]);
   }
 
   let edges = $derived.by(() => {
@@ -111,25 +102,26 @@
     for (const relation of graph.relations) {
       if (!graph.isRead(relation)) continue;
 
-      const ports = PORTS[relation.id] ?? [];
-      const arrow = arrowIndex(relation, relation.members.length);
-
-      relation.members.forEach((memberId, index) => {
-        const member = graph.node(memberId);
-        if (!member || !graph.isRead(member)) return;
-
-        const port = ports[index] ?? { source: 'right', target: 'left' };
+      for (const [from, to] of pairsOf(relation)) {
+        const source = graph.node(from);
+        const target = graph.node(to);
+        if (!source || !target) continue;
+        if (!graph.isRead(source) || !graph.isRead(target)) continue;
 
         list.push({
-          id: `${relation.id}-${memberId}`,
-          source: relation.id,
-          target: memberId,
-          sourceHandle: port.source,
-          targetHandle: port.target,
-          type: 'default',
-          markerEnd: index === arrow ? { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 } : undefined,
+          id: `${relation.id}-${from}-${to}`,
+          source: from,
+          target: to,
+          // The handles only give the renderer something to look up: the
+          // floating edge computes both anchors on the node borders.
+          sourceHandle: 'right',
+          targetHandle: 'left',
+          type: 'floating',
+          markerEnd: ARROWED.has(relation.relation)
+            ? { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 }
+            : undefined,
         });
-      });
+      }
     }
 
     return list;
@@ -197,6 +189,7 @@
       {nodes}
       {edges}
       {nodeTypes}
+      {edgeTypes}
       fitView
       fitViewOptions={{ padding: '8%' }}
       minZoom={0.2}

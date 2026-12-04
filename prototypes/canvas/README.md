@@ -23,10 +23,13 @@ live in memory until the page is reloaded.
 - A statement is a card: header with its kind (`proposition` or `question`) and
   the name of its locutor, its sentence, then its **creation date**. A sentence stands on its own: a reformulation is the relation's
   business, not a phrase opener.
-- A relation is a card whose header reads `relation` and its type from the model —
-  `inference`, `same-as`, `undercut`, `answers`, `rebut`, or any of the fourteen.
-  Edges carry an arrowhead on the member that plays the target role; a symmetric
-  relation carries none.
+- A relation is a card sitting on an edge: its header reads its type from the model
+  — `inference`, `same-as`, `undercut`, `answers`, `rebut`, or any of the fourteen —
+  and the name of its locutor. No `relation` label: a floating node on an edge is
+  read as a relation. There is one edge per pair of members (a premise and the
+  conclusion; the two members of a binary relation), and the card is laid over it,
+  so no edge leaves the relation itself. The edge carries an arrowhead on the
+  member that plays the target role; a symmetric relation carries none.
 - A stance is a node drawn folded at the foot of the node it targets: one line
   per stance, with the locutor's name, its kind (`agree`, `disagree`, `examine`)
   and **the date that person took the position**. Two locutors holding a position
@@ -101,6 +104,9 @@ locutor, without any of them owning it.
   locutor asserts a relation, the pill will need the same author dot as a
   statement, and the same goes for the kind's own attributes (`scheme`,
   `defeasible`, `fallacy`), which the screen does not show yet.
+- **An edge anchors anywhere on a node border.** A custom edge computes the point
+  where the line between two node centres crosses each border, so an edge never
+  hangs off a fixed side and two edges may meet a card at two different points.
 - **Edge direction carries the target, not the order.** An inference has ordered
   members (premises, then conclusion) and the pill draws one edge per member, with
   a single arrowhead on the conclusion. What supports what is read from the arrow

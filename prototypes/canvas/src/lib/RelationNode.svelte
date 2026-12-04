@@ -26,8 +26,8 @@
   <Handle type="target" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
   <span class="head">
-    <span class="type">relation</span>
     <span class="kind">{data.kindLabel}</span>
+    <span class="who">{data.locutorLabel}</span>
   </span>
 </div>
 
@@ -49,6 +49,14 @@
     cursor: default;
   }
 
+  .who {
+    margin-left: auto;
+    color: #8a8172;
+    letter-spacing: 0.05em;
+    text-transform: none;
+    font-size: 10.5px;
+  }
+
   .head {
     display: flex;
     align-items: baseline;
@@ -56,10 +64,6 @@
     font-size: 9px;
     letter-spacing: 0.09em;
     text-transform: uppercase;
-  }
-
-  .type {
-    color: #a89e8b;
   }
 
   .pill.inference {
