@@ -8,23 +8,15 @@
     dateFromDayNumber,
     EARLIEST,
     TODAY,
-    STATEMENT_LABELS,
     RELATION_TYPES,
     STANCE_KINDS,
   } from './lib/model.svelte.js';
   import StatementNode from './lib/StatementNode.svelte';
   import RelationNode from './lib/RelationNode.svelte';
-  import StanceNode from './lib/StanceNode.svelte';
-  import LocutorNode from './lib/LocutorNode.svelte';
   import NodeEditor from './lib/NodeEditor.svelte';
   import Recadrer from './lib/Recadrer.svelte';
 
-  const nodeTypes = {
-    statement: StatementNode,
-    relation: RelationNode,
-    stance: StanceNode,
-    locutor: LocutorNode,
-  };
+  const nodeTypes = { statement: StatementNode, relation: RelationNode };
 
   /**
    * Hand-laid ports: which side of a relation reaches which side of a member.
@@ -48,9 +40,6 @@
       { source: 'left', target: 'right' },
       { source: 'top', target: 'bottom' },
     ],
-    p1: [{ source: 'left', target: 'right' }],
-    p2: [{ source: 'top', target: 'bottom' }],
-    p3: [{ source: 'left', target: 'right' }],
   };
 
   let readingDay = $derived(dayNumber(graph.readingDate));
@@ -67,12 +56,20 @@
         data: {
           id: statement.id,
           text: statement.text,
-          kindLabel: STATEMENT_LABELS[statement.kind],
+          kind: statement.kind,
           locutor: statement.locutor,
           locutorLabel: graph.locutorName(statement.locutor),
           dateLabel: formatDate(statement.date),
           createdLabel: statement.kind === 'question' ? 'Posée le' : 'Écrite le',
           muted: statement.space !== 'moi',
+          stances: graph
+            .stancesOn(statement.id)
+            .map((stance) => ({
+              id: stance.id,
+              locutorLabel: graph.locutorName(stance.locutor),
+              kind: stance.kind,
+              dateLabel: formatShortDate(stance.date),
+            })),
         },
       });
     }
@@ -88,37 +85,6 @@
           relation: relation.relation,
           kindLabel: relation.relation,
           muted: relation.space !== 'moi',
-        },
-      });
-    }
-
-    for (const stance of graph.stances) {
-      list.push({
-        id: stance.id,
-        type: 'stance',
-        position: { ...graph.positions[stance.id] },
-        hidden: !graph.isRead(stance),
-        data: {
-          id: stance.id,
-          locutorLabel: graph.locutorName(stance.locutor),
-          kind: stance.kind,
-          kindLabel: stance.kind,
-          dateLabel: formatShortDate(stance.date),
-          muted: stance.space !== 'moi',
-        },
-      });
-    }
-
-    for (const locutor of graph.locutors) {
-      list.push({
-        id: locutor.id,
-        type: 'locutor',
-        position: { ...graph.positions[locutor.id] },
-        hidden: !graph.isRead(locutor),
-        data: {
-          name: locutor.name,
-          kindLabel: locutor.kind,
-          muted: locutor.space !== 'moi',
         },
       });
     }
@@ -163,43 +129,6 @@
           type: 'default',
           markerEnd: index === arrow ? { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 } : undefined,
         });
-      });
-    }
-
-    for (const stance of graph.stances) {
-      if (!graph.isRead(stance)) continue;
-
-      const target = graph.node(stance.target);
-      if (!target || !graph.isRead(target)) continue;
-
-      const port = PORTS[stance.id]?.[0] ?? { source: 'right', target: 'left' };
-
-      list.push({
-        id: `${stance.id}-${stance.target}`,
-        source: stance.id,
-        target: stance.target,
-        sourceHandle: port.source,
-        targetHandle: port.target,
-        type: 'default',
-        markerEnd: { type: 'arrowclosed', color: '#8a8578', width: 14, height: 14 },
-      });
-    }
-
-    // Attribution: every node points at the locutor it carries in its field.
-    for (const node of [...graph.statements, ...graph.relations, ...graph.stances]) {
-      if (!node.locutor || !graph.isRead(node)) continue;
-
-      const locutor = graph.locutor(node.locutor);
-      if (!locutor || !graph.isRead(locutor)) continue;
-
-      list.push({
-        id: `${node.id}-locutor-${locutor.id}`,
-        source: node.id,
-        target: locutor.id,
-        sourceHandle: 'left',
-        targetHandle: 'right',
-        type: 'default',
-        style: 'stroke: #d3ccbd; stroke-width: 1;',
       });
     }
 

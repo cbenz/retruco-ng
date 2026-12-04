@@ -1,6 +1,6 @@
 <script>
   import { untrack } from 'svelte';
-  import { STATEMENT_LABELS as STATEMENT_KINDS } from './model.svelte.js';
+  import { STATEMENT_KINDS } from './model.svelte.js';
 
   let { node, dictionary, stances, oncommit, onclose } = $props();
 
@@ -59,7 +59,7 @@
       <label class="field">
         <span class="caption">kind</span>
         <select bind:value={kind}>
-          {#each Object.keys(STATEMENT_KINDS) as entry (entry)}
+          {#each STATEMENT_KINDS as entry (entry)}
             <option value={entry}>{entry}</option>
           {/each}
         </select>

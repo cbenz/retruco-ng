@@ -25,7 +25,8 @@
   <Handle type="source" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
   <header class="head">
-    <span class="type">{data.kindLabel}</span>
+    <span class="type">statement</span>
+    <span class="kind">{data.kind}</span>
     <span class={['author', 'by-' + data.locutor]}>
       <span class="who-dot"></span>{data.locutorLabel}
     </span>
@@ -37,6 +38,30 @@
     <span>{data.createdLabel}</span>
     <span>{data.dateLabel}</span>
   </p>
+
+  {#if data.stances.length > 0}
+    <!-- Stances are nodes, drawn folded at the foot of the node they target. -->
+    <ul class="stances">
+      {#each data.stances as stance (stance.id)}
+        <li>
+          <button
+            class="stance"
+            title="Modifier cette stance"
+            onclick={(event) => {
+              event.stopPropagation();
+              graph.editing = stance.id;
+            }}
+            onpointerdown={(event) => event.stopPropagation()}
+            ondblclick={(event) => event.stopPropagation()}
+          >
+            <span class="who">{stance.locutorLabel}</span>
+            <span class={['sense', stance.kind]}>{stance.kind}</span>
+            <time>{stance.dateLabel}</time>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 
 </div>
 
@@ -91,6 +116,13 @@
     color: #9a9182;
   }
 
+  .kind {
+    color: #b6ae9f;
+    letter-spacing: 0.05em;
+    text-transform: none;
+    font-size: 10.5px;
+  }
+
   .author {
     margin-left: auto;
     display: inline-flex;
@@ -123,6 +155,62 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #8a8172;
+  }
+
+  .stances {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One stance, one line: who holds it, how, and since when. */
+  .stance {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    width: 100%;
+    padding: 4px 0 3px;
+    border: 0;
+    border-top: 1px solid #ece8de;
+    background: none;
+    color: #5d564a;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 11.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .stance:hover .who {
+    color: #26221c;
+  }
+
+  .sense {
+    font-size: 11px;
+  }
+
+  .sense::before {
+    content: '·';
+    margin-right: 7px;
+    color: #cfc9bd;
+  }
+
+  .sense.agree {
+    color: #3d5530;
+  }
+
+  .sense.disagree {
+    color: #7a3a2c;
+  }
+
+  .sense.examine {
+    color: #6b6047;
+  }
+
+  .stance time {
+    margin-left: auto;
+    color: #8a8172;
+    font-size: 10.5px;
+    white-space: nowrap;
   }
 
   /* A node from another space reads muted: grey text, dotted outline, pale fill. */

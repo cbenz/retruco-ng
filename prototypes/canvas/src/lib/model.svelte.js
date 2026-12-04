@@ -27,15 +27,8 @@ export const RELATION_TYPES = [
 /** The three stance kinds. */
 export const STANCE_KINDS = ['agree', 'disagree', 'examine'];
 
-/**
- * A statement is the node kind; `proposition` and `question` are the two shapes
- * a statement takes. The screen names the node, not the shape, except for a
- * question, whose glossary word is already `question`.
- */
-export const STATEMENT_LABELS = {
-  proposition: 'statement',
-  question: 'question',
-};
+/** The two kinds a statement takes. */
+export const STATEMENT_KINDS = ['proposition', 'question'];
 
 const frenchDate = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -243,11 +236,6 @@ class Graph {
     s4: { x: 780, y: 445 },
     o1: { x: 0, y: 730 },
     'r-und': { x: 420, y: 760 },
-    p1: { x: 1130, y: 470 },
-    p2: { x: 180, y: 1000 },
-    p3: { x: 600, y: 1000 },
-    moi: { x: -320, y: 340 },
-    villiers: { x: -320, y: 980 },
   });
 
   /** Node id whose editor is open, if any. */
@@ -266,6 +254,11 @@ class Graph {
 
   stance(id) {
     return this.stances.find((s) => s.id === id);
+  }
+
+  /** Positions on one node, read at the current reading date. */
+  stancesOn(nodeId) {
+    return this.stances.filter((stance) => stance.target === nodeId && this.isRead(stance));
   }
 
   locutor(id) {

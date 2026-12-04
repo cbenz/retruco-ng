@@ -5,10 +5,18 @@
   const flow = useSvelteFlow();
 
   // The graph has to be measured before it can be framed, and the store answers
-  // fitView only once the pane exists. One frame is not enough here.
+  // fitView only once the pane exists. Retry a few times, and stop as soon as
+  // the viewport has moved off its identity transform.
   onMount(() => {
-    const timer = setTimeout(() => flow.fitView({ padding: '8%' }), 300);
-    return () => clearTimeout(timer);
+    const timers = [200, 700, 1500].map((delay) =>
+      setTimeout(() => {
+        const viewport = document.querySelector('.svelte-flow__viewport');
+        if (viewport?.style.transform === 'translate(0px, 0px) scale(1)') {
+          flow.fitView({ padding: '8%' });
+        }
+      }, delay),
+    );
+    return () => timers.forEach(clearTimeout);
   });
 </script>
 

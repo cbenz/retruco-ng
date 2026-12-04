@@ -20,24 +20,24 @@ live in memory until the page is reloaded.
 
 - A pan-and-zoom canvas, a dotted neutral background, a **Recadrer** button that
   fits the whole graph.
-- A statement is a card: header `statement` (or `question`) and the name of its
-  locutor, its sentence, then its **creation date**. A sentence stands on its own:
-  a reformulation is the relation's business, not a phrase opener.
+- A statement is a card: header `statement`, its kind (`proposition` or
+  `question`) and the name of its locutor, its sentence, then its **creation
+  date**. A sentence stands on its own: a reformulation is the relation's
+  business, not a phrase opener.
 - A relation is a card whose header reads `relation` and its type from the model —
   `inference`, `same-as`, `undercut`, `answers`, `rebut`, or any of the fourteen.
   Edges carry an arrowhead on the member that plays the target role; a symmetric
   relation carries none.
-- A stance is a card: header `stance` and the name of its locutor, then its kind
-  (`agree`, `disagree`, `examine`) and **the date that person took the position**.
-  One edge leaves the stance and points at the node it targets, with an arrowhead.
-  Two locutors holding a position on the same statement draw two stance nodes.
-- A locutor is a card too: header `locutor` and its `kind` (`user` or `external`),
-  then the name. Every node points at its locutor with a thin line, because the
-  `locutor` field is what attributes it.
+- A stance is a node drawn folded at the foot of the node it targets: one line
+  per stance, with the locutor's name, its kind (`agree`, `disagree`, `examine`)
+  and **the date that person took the position**. Two locutors holding a position
+  on the same statement draw two lines. Clicking a line opens its editor.
+- A locutor is a field, not a card: its name sits in the header of the node it
+  wrote. Drawing it was tried and reverted — see below.
 - **Double-click a card** to open its editor: a statement's `text`, `kind` and
-  `date`, a relation's `type` and `date`, a stance's `kind` and `date`. A single
-  click does nothing, so reading never opens a modal. Closing the editor writes the
-  draft back in memory.
+  `date`, a relation's `type` and `date`. A stance line is clicked once. A single
+  click on a card does nothing, so reading never opens a modal. Closing the editor
+  writes the draft back in memory.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.
@@ -70,10 +70,16 @@ locutor, without any of them owning it.
 
 ## Where the drawing decides beyond the model
 
-- **Every node kind is drawn, locutors included.** The model gives every node a
-  `locutor` field, so a locutor box collects a thin line from each node it wrote:
-  the drawing shows what attribution costs, and makes the field visible instead of
-  keeping it in a header.
+- **Stances are folded, locutors are not drawn.** Both were drawn for a while, and
+  the result failed: one thin line per node to its locutor, so eleven lines from a
+  single box, and the eye followed the web instead of the sentences. A stance card
+  also took more room than the sentence it targets. The drawing keeps the model's
+  nodes but folds the two that are a field or a footer: the locutor in the header,
+  the stance in a line under the statement. What it costs is addressability — a
+  folded stance cannot be the target of an edge, though the model allows it.
+- **One node kind, two statement kinds.** `statement` is the node; `proposition`
+  and `question` are its `kind`. The header shows both, which is what keeps a
+  question from looking like a second node kind.
 - **Creation date and stance date are drawn apart.** They are two different acts:
   the statement is written on one day, the position is taken on another. The box
   labels the first (`Écrite le`), the stance card carries the second.
