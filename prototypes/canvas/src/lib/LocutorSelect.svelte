@@ -20,7 +20,7 @@
   {#each locutors as entry (entry.id)}
     <option value={entry.id}>{entry.name}</option>
   {/each}
-  <option value="__new__">+ nouveau locutor</option>
+  <option value="__new__">+ locutor externe</option>
 </select>
 
 <style>

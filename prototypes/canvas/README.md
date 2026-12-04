@@ -42,9 +42,10 @@ live in memory until the page is reloaded.
   draft back in memory.
 - A locutor is a field, but it can be edited or created from its select: `aucun`
   clears it — the model allows a node with no locutor, whose author is unknown —
-  and `+ nouveau locutor` opens a name and a kind (`user` or `external`) without
-  leaving the dialog. The locutor node itself is created at once; the node that
-  points at it only records the choice when the dialog closes.
+  and `+ locutor externe` asks for a name only. There is no user catalogue in a
+  prototype, so a typed locutor is necessarily `external`; `user` is reserved for
+  the people who use the tool. The locutor node is created at once, while the node
+  pointing at it records the choice when the dialog closes.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.

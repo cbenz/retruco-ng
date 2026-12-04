@@ -265,14 +265,17 @@ class Graph {
     return this.locutors.find((l) => l.id === id);
   }
 
-  /** A locutor is a node: creating one adds a node to the list. */
-  addLocutor(name, kind) {
+  /**
+   * A locutor is a node. The demo has no user catalogue, so a locutor typed here
+   * is necessarily external: `user` is reserved for the people who use the tool.
+   */
+  addLocutor(name) {
     const id = `locutor-${this.locutors.length + 1}`;
     this.locutors.push({
       id,
       type: 'locutor',
       space: 'moi',
-      kind,
+      kind: 'external',
       name,
       date: this.readingDate,
     });

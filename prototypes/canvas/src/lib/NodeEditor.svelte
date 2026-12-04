@@ -30,12 +30,11 @@
   // select asked for it: 'node', or the key of a stance draft.
   let creating = $state(null);
   let newName = $state('');
-  let newKind = $state('user');
 
   function createLocutor() {
     const name = newName.trim();
     if (!name) return;
-    const id = oncreatelocutor(name, newKind);
+    const id = oncreatelocutor(name);
     if (creating === 'node') {
       locutor = id;
     } else {
@@ -44,7 +43,6 @@
     }
     creating = null;
     newName = '';
-    newKind = 'user';
   }
 
   /** The model lets a node carry no locutor: its author is unknown or ignored. */
@@ -176,16 +174,12 @@
       <div class="create">
         <input
           bind:value={newName}
-          placeholder="nom du locutor"
-          aria-label="nom du locutor"
+          placeholder="nom du locutor externe"
+          aria-label="nom du locutor externe"
           onkeydown={(event) => {
             if (event.key === 'Enter') createLocutor();
           }}
         />
-        <select bind:value={newKind} aria-label="kind du locutor">
-          <option value="user">user</option>
-          <option value="external">external</option>
-        </select>
         <button class="add" onclick={createLocutor}>Créer</button>
         <button
           class="add"
@@ -309,7 +303,7 @@
 
   .create {
     display: grid;
-    grid-template-columns: 1fr auto auto auto;
+    grid-template-columns: 1fr auto auto;
     gap: 6px;
     align-items: center;
     margin: 0 0 16px;

@@ -220,7 +220,7 @@
     stanceKinds={STANCE_KINDS}
     locutors={graph.locutors}
     stances={editing.stances ?? []}
-    oncreatelocutor={(name, kind) => graph.addLocutor(name, kind)}
+    oncreatelocutor={(name) => graph.addLocutor(name)}
     oncommit={(patch) => {
       graph.update(editing.id, {
         text: patch.text,
