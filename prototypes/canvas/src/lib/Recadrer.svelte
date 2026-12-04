@@ -1,7 +1,15 @@
 <script>
+  import { onMount } from 'svelte';
   import { useSvelteFlow } from '@xyflow/svelte';
 
   const flow = useSvelteFlow();
+
+  // The graph has to be measured before it can be framed, and the store answers
+  // fitView only once the pane exists. One frame is not enough here.
+  onMount(() => {
+    const timer = setTimeout(() => flow.fitView({ padding: '8%' }), 300);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <button onclick={() => flow.fitView({ padding: '8%', duration: 240 })}>Recadrer</button>

@@ -20,31 +20,24 @@ live in memory until the page is reloaded.
 
 - A pan-and-zoom canvas, a dotted neutral background, a **Recadrer** button that
   fits the whole graph.
-- A statement is a box: its kind and its author in the header — `statement`, or
-  `question` for a question, the glossary's words — its sentence, then a discreet
-  line with its **creation date** (`Écrite le 12 septembre 2026`, `Posée le
-  10 septembre 2026` for a question). No identifier is ever shown, and a sentence stands on its own:
+- A statement is a card: header `statement` (or `question`) and the name of its
+  locutor, its sentence, then its **creation date**. A sentence stands on its own:
   a reformulation is the relation's business, not a phrase opener.
-- A relation is a node too, and it carries more than one label. Its header names
-  the node kind (`relation`) and its kind from the relation dictionary —
-  `inference`, `same-as`, `undercut`, `rebut`, `answers` — while its body carries
-  the wording that kind shows: **donc** (premises, conclusion), **la même chose,
-  dit autrement** (two formulations, one edge per member), **attaque le passage**
-  (an objection, and the inference it attacks — the relation targets the relation
-  node, not its ends), **répond à** (an answer and its question). Wording is not
-  free text: the editor picks the kind, and the dictionary supplies the wording.
+- A relation is a card whose header reads `relation` and its type from the model —
+  `inference`, `same-as`, `undercut`, `answers`, `rebut`, or any of the fourteen.
   Edges carry an arrowhead on the member that plays the target role; a symmetric
   relation carries none.
-- A stance is a node of its own, drawn as a small card: header `stance`, the
-  locutor's name, then the sense and **the date that person took the position**
-  (`pour`, `20 sept. 2026`). One edge leaves the stance and points at the node it
-  targets, with an arrowhead — a statement, a relation, or another stance. Two
-  locutors holding a position on the same statement draw two stance nodes, each
-  with its own date.
-- A small **Edit** button in each card header opens its editor — a statement's
-  text, kind and date, a relation's kind and date, a stance's kind and date. A
-  click on the card itself does nothing (the card only drags), so reading never
-  opens a modal. Closing the editor writes the draft back in memory.
+- A stance is a card: header `stance` and the name of its locutor, then its kind
+  (`agree`, `disagree`, `examine`) and **the date that person took the position**.
+  One edge leaves the stance and points at the node it targets, with an arrowhead.
+  Two locutors holding a position on the same statement draw two stance nodes.
+- A locutor is a card too: header `locutor` and its `kind` (`user` or `external`),
+  then the name. Every node points at its locutor with a thin line, because the
+  `locutor` field is what attributes it.
+- **Double-click a card** to open its editor: a statement's `text`, `kind` and
+  `date`, a relation's `type` and `date`, a stance's `kind` and `date`. A single
+  click does nothing, so reading never opens a modal. Closing the editor writes the
+  draft back in memory.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.
@@ -57,11 +50,10 @@ live in memory until the page is reloaded.
   outline, washed fill). The demo contains none: another space is not another
   locutor.
 
-Screen vocabulary: node kinds, relation kinds and stance kinds carry the
-glossary's English names (`statement`, `question`, `relation`, `stance`,
-`inference`, `same-as`, `undercut`, `rebut`, `answers`, `agree`, `disagree`,
-`examine`); the wording a relation shows and the sense a stance shows stay French
-(`donc`, `pour`, `contre`, `à examiner`).
+Screen vocabulary: the model's, untranslated. Node kinds (`statement`, `question`,
+`relation`, `stance`, `locutor`), relation types (`inference`, `same-as`,
+`undercut`, `answers`, …), stance kinds (`agree`, `disagree`, `examine`), locutor
+kinds (`user`, `external`), and editor fields (`text`, `kind`, `type`, `date`).
 
 ## Attribution and position are two different things
 
@@ -78,18 +70,17 @@ locutor, without any of them owning it.
 
 ## Where the drawing decides beyond the model
 
-- **A stance is a node, but a locutor is not drawn.** Every node kind is on the
-  canvas, including stances, so a stance can be pointed at and contested like
-  anything else. Locutors stay in the headers: they are refered to by a field, not
-  by a member, and drawing them would add one box per speaker and a long edge per
-  position.
+- **Every node kind is drawn, locutors included.** The model gives every node a
+  `locutor` field, so a locutor box collects a thin line from each node it wrote:
+  the drawing shows what attribution costs, and makes the field visible instead of
+  keeping it in a header.
 - **Creation date and stance date are drawn apart.** They are two different acts:
   the statement is written on one day, the position is taken on another. The box
   labels the first (`Écrite le`), the stance card carries the second.
-- **The relation kind is on screen.** Issue #10 asked for no type name; showing the
-  kind from the dictionary answers a simpler need (a relation is a node with a
-  type, not a free label), and it is the one place where the prototype contradicts
-  the issue. Wording stays French, kind names stay English, as in the glossary.
+- **The model's terms are on screen, untranslated.** Issue #10 asked for the
+  screen's own French wording (`donc`, `attaque le passage`) and no type name; the
+  prototype now does the opposite, on purpose, to test the model's vocabulary
+  before inventing another one.
 - **A relation has no visible author.** Every relation pill is mine in this demo, so
   the pill stays a kind and a wording; the author is not drawn. When an external
   locutor asserts a relation, the pill will need the same author dot as a

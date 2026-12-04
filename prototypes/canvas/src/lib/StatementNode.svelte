@@ -9,29 +9,26 @@
 
 <div
   class={['statement', data.kind === 'question' && 'is-question', data.muted && 'is-muted']}
+  ondblclick={(event) => {
+    event.stopPropagation();
+    graph.editing = data.id;
+  }}
+  title="Double-clic pour modifier"
 >
   <Handle type="target" position={Position.Left} id="left" style={hidden} tabindex={-1} />
   <Handle type="target" position={Position.Right} id="right" style={hidden} tabindex={-1} />
   <Handle type="target" position={Position.Top} id="top" style={hidden} tabindex={-1} />
   <Handle type="target" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
+  <Handle type="source" position={Position.Left} id="left" style={hidden} tabindex={-1} />
+  <Handle type="source" position={Position.Right} id="right" style={hidden} tabindex={-1} />
+  <Handle type="source" position={Position.Top} id="top" style={hidden} tabindex={-1} />
+  <Handle type="source" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
   <header class="head">
     <span class="type">{data.kindLabel}</span>
-    <span class="author by-{data.author}">
-      <span class="who-dot"></span>{data.authorLabel}
+    <span class={['author', 'by-' + data.locutor]}>
+      <span class="who-dot"></span>{data.locutorLabel}
     </span>
-    <button
-      class="edit"
-      title="Modifier cette phrase"
-      aria-label="Modifier cette phrase"
-      onclick={(event) => {
-        event.stopPropagation();
-        graph.editing = data.id;
-      }}
-      onpointerdown={(event) => event.stopPropagation()}
-    >
-      Edit
-    </button>
   </header>
 
   <p class="text">{data.text}</p>
@@ -103,24 +100,6 @@
     text-transform: none;
     font-size: 11px;
     color: #5d564a;
-  }
-
-  .edit {
-    padding: 1px 5px;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    background: none;
-    color: #a89e8b;
-    font: inherit;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .edit:hover {
-    border-color: #cfc9bd;
-    color: #26221c;
   }
 
   .who-dot {

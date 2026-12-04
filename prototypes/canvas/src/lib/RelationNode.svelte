@@ -7,7 +7,14 @@
   const hidden = 'opacity: 0; pointer-events: none; width: 1px; height: 1px; border: 0;';
 </script>
 
-<div class={['pill', data.relation, data.muted && 'is-muted']}>
+<div
+  class={['pill', data.relation, data.muted && 'is-muted']}
+  ondblclick={(event) => {
+    event.stopPropagation();
+    graph.editing = data.id;
+  }}
+  title="Double-clic pour modifier"
+>
   <!-- A relation can itself be a member of another relation, so it takes edges too. -->
   <Handle type="source" position={Position.Left} id="left" style={hidden} tabindex={-1} />
   <Handle type="source" position={Position.Right} id="right" style={hidden} tabindex={-1} />
@@ -21,20 +28,7 @@
   <span class="head">
     <span class="type">relation</span>
     <span class="kind">{data.kindLabel}</span>
-    <button
-      class="edit"
-      title="Modifier cette relation"
-      aria-label="Modifier cette relation"
-      onclick={(event) => {
-        event.stopPropagation();
-        graph.editing = data.id;
-      }}
-      onpointerdown={(event) => event.stopPropagation()}
-    >
-      Edit
-    </button>
   </span>
-  <span class="label">{data.label}</span>
 </div>
 
 <style>
@@ -66,33 +60,6 @@
 
   .type {
     color: #a89e8b;
-  }
-
-  .edit {
-    padding: 0 4px;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    background: none;
-    color: #a89e8b;
-    font: inherit;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .edit:hover {
-    border-color: currentColor;
-    color: #26221c;
-  }
-
-  /* The type name comes from the relation dictionary, in the glossary's words. */
-  .kind {
-    margin-left: auto;
-    color: #6f6757;
-    letter-spacing: 0.05em;
-    text-transform: none;
-    font-size: 10.5px;
   }
 
   .pill.inference {

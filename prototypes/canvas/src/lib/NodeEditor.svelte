@@ -9,12 +9,9 @@
   let isRelation = $derived(node.type === 'relation');
   let text = $state(untrack(() => node.text ?? ''));
   let kind = $state(untrack(() => node.kind ?? 'proposition'));
-  let relation = $state(untrack(() => node.relation ?? Object.keys(dictionary)[0]));
-  let stance = $state(untrack(() => node.kind ?? Object.keys(stances)[0]));
+  let relation = $state(untrack(() => node.relation ?? dictionary[0]));
+  let stance = $state(untrack(() => node.kind ?? stances[0]));
   let date = $state(untrack(() => node.date ?? ''));
-
-  let wording = $derived(dictionary[relation] ?? '');
-  let stanceWording = $derived(stances[stance] ?? '');
 
   function close() {
     if (isStatement) {
@@ -55,12 +52,12 @@
   >
     {#if isStatement}
       <label class="field">
-        <span class="caption">Texte</span>
+        <span class="caption">text</span>
         <textarea bind:value={text} rows="4"></textarea>
       </label>
 
       <label class="field">
-        <span class="caption">Kind</span>
+        <span class="caption">kind</span>
         <select bind:value={kind}>
           {#each Object.keys(STATEMENT_KINDS) as entry (entry)}
             <option value={entry}>{entry}</option>
@@ -71,30 +68,26 @@
       <p class="hint">Affiché sur le canevas : «&nbsp;{STATEMENT_KINDS[kind]}&nbsp;»</p>
     {:else if isRelation}
       <label class="field">
-        <span class="caption">Kind</span>
+        <span class="caption">type</span>
         <select bind:value={relation}>
-          {#each Object.keys(dictionary) as entry (entry)}
+          {#each dictionary as entry (entry)}
             <option value={entry}>{entry}</option>
           {/each}
         </select>
       </label>
-
-      <p class="hint">Affiché sur le canevas : «&nbsp;{wording}&nbsp;»</p>
     {:else}
       <label class="field">
-        <span class="caption">Kind</span>
+        <span class="caption">kind</span>
         <select bind:value={stance}>
-          {#each Object.keys(stances) as entry (entry)}
+          {#each stances as entry (entry)}
             <option value={entry}>{entry}</option>
           {/each}
         </select>
       </label>
-
-      <p class="hint">Affiché sur le canevas : «&nbsp;{stanceWording}&nbsp;»</p>
     {/if}
 
     <label class="field">
-      <span class="caption">Date</span>
+      <span class="caption">date</span>
       <input bind:value={date} type="date" />
     </label>
 
@@ -158,12 +151,6 @@
     font-size: 15px;
     line-height: 1.45;
     resize: vertical;
-  }
-
-  .hint {
-    margin: -8px 0 16px;
-    color: #8a8172;
-    font-size: 12px;
   }
 
   .actions {

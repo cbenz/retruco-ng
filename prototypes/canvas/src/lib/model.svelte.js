@@ -1,30 +1,31 @@
 /**
- * Demo data for one space, shaped after GLOSSARY.md.
+ * Demo data for one space, shaped after docs/model.md.
  *
- * Statements, relations and locutors are nodes of the model. A stance is a node
- * too, but the screen draws it as a badge on the statement it targets: the
- * stances live in their own list here instead of in the node list, and
- * `App.svelte` folds them into the badge rows.
+ * Everything is a node: statements, relations, locutors and stances are all
+ * drawn on the canvas, and every node carries a `locutor` field pointing at the
+ * locutor node that wrote it. Names are the model's, with no translation.
  */
 
-/**
- * The relation dictionary: the types the screen knows, and the wording each one
- * shows. A relation node picks one of these; it cannot invent its wording.
- */
-export const RELATION_LABELS = {
-  inference: 'donc',
-  'same-as': 'la même chose, dit autrement',
-  undercut: 'attaque le passage',
-  rebut: 'attaque la conclusion',
-  answers: 'répond à',
-};
+/** The fourteen relation types of the model; a relation picks one. */
+export const RELATION_TYPES = [
+  'contradicts',
+  'contrary',
+  'entails',
+  'presupposes',
+  'same-as',
+  'specializes',
+  'replaces',
+  'inference',
+  'rebut',
+  'undercut',
+  'undermine',
+  'prefer',
+  'question',
+  'answers',
+];
 
-/** Screen wording of each stance kind. */
-export const STANCE_LABELS = {
-  agree: 'pour',
-  disagree: 'contre',
-  examine: 'à examiner',
-};
+/** The three stance kinds. */
+export const STANCE_KINDS = ['agree', 'disagree', 'examine'];
 
 /**
  * A statement is the node kind; `proposition` and `question` are the two shapes
@@ -34,13 +35,6 @@ export const STANCE_LABELS = {
 export const STATEMENT_LABELS = {
   proposition: 'statement',
   question: 'question',
-};
-
-/** Who writes: a locutor is a node of the model, and every node has one. */
-export const LOCUTORS = {
-  moi: { id: 'moi', name: 'Moi' },
-  // An external locutor: a public figure who does not use Retruco, read in my space.
-  villiers: { id: 'villiers', name: 'Philippe de Villiers' },
 };
 
 const frenchDate = new Intl.DateTimeFormat('fr-FR', {
@@ -82,13 +76,33 @@ class Graph {
   /** The reading date: no node is read before its own date. */
   readingDate = $state(TODAY);
 
+  /** A locutor is a node: who speaks. `user` uses the tool, `external` does not. */
+  locutors = $state([
+    {
+      id: 'moi',
+      type: 'locutor',
+      space: 'moi',
+      kind: 'user',
+      name: 'Moi',
+      date: '2026-09-01',
+    },
+    {
+      id: 'villiers',
+      type: 'locutor',
+      space: 'moi',
+      kind: 'external',
+      name: 'Philippe de Villiers',
+      date: '2026-09-01',
+    },
+  ]);
+
   statements = $state([
     {
       id: 'q1',
       type: 'statement',
       space: 'moi',
       kind: 'question',
-      author: 'moi',
+      locutor: 'moi',
       date: '2026-09-10',
       text: 'Le Puy du Fou est-il idéologiquement marqué ?',
     },
@@ -97,7 +111,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'moi',
+      locutor: 'moi',
       date: '2026-09-12',
       text: "Le Puy du Fou met en scène l'histoire de Vendée du point de vue des insurgés.",
     },
@@ -106,7 +120,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'moi',
+      locutor: 'moi',
       date: '2026-09-12',
       text: "Ce parc raconte la Révolution comme une résistance qui avait raison d'être.",
     },
@@ -115,7 +129,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'moi',
+      locutor: 'moi',
       date: '2026-09-18',
       text: "Il accueille plus d'un million et demi de visiteurs par an, dont beaucoup de scolaires.",
     },
@@ -124,7 +138,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'moi',
+      locutor: 'moi',
       date: '2026-09-19',
       text: "L'endroit porte donc une lecture politique de l'histoire de France.",
     },
@@ -133,7 +147,7 @@ class Graph {
       type: 'statement',
       space: 'moi',
       kind: 'proposition',
-      author: 'villiers',
+      locutor: 'villiers',
       date: '2026-10-02',
       text: "Ce n'est pas une opinion : la République a menti sur la Vendée, et le Puy du Fou se contente de le montrer.",
     },
@@ -145,6 +159,7 @@ class Graph {
       id: 'r-ans',
       type: 'relation',
       space: 'moi',
+      locutor: 'moi',
       relation: 'answers',
       date: '2026-09-12',
       // the answer, then the question it answers
@@ -154,6 +169,7 @@ class Graph {
       id: 'r-same',
       type: 'relation',
       space: 'moi',
+      locutor: 'moi',
       relation: 'same-as',
       date: '2026-09-12',
       members: ['s1', 's3'],
@@ -162,6 +178,7 @@ class Graph {
       id: 'r-inf',
       type: 'relation',
       space: 'moi',
+      locutor: 'moi',
       relation: 'inference',
       date: '2026-09-19',
       // premises, then the conclusion
@@ -171,6 +188,7 @@ class Graph {
       id: 'r-und',
       type: 'relation',
       space: 'moi',
+      locutor: 'moi',
       relation: 'undercut',
       date: '2026-10-02',
       // an objection, then the relation it attacks
@@ -225,9 +243,11 @@ class Graph {
     s4: { x: 780, y: 445 },
     o1: { x: 0, y: 730 },
     'r-und': { x: 420, y: 760 },
-    p1: { x: 1200, y: 470 },
+    p1: { x: 1130, y: 470 },
     p2: { x: 180, y: 1000 },
     p3: { x: 600, y: 1000 },
+    moi: { x: -320, y: 340 },
+    villiers: { x: -320, y: 980 },
   });
 
   /** Node id whose editor is open, if any. */
@@ -248,12 +268,16 @@ class Graph {
     return this.stances.find((s) => s.id === id);
   }
 
-  node(id) {
-    return this.statement(id) ?? this.relation(id) ?? this.stance(id);
+  locutor(id) {
+    return this.locutors.find((l) => l.id === id);
   }
 
-  label(relation) {
-    return RELATION_LABELS[relation.relation] ?? '';
+  locutorName(id) {
+    return this.locutor(id)?.name ?? 'unknown';
+  }
+
+  node(id) {
+    return this.statement(id) ?? this.relation(id) ?? this.stance(id) ?? this.locutor(id);
   }
 
   update(id, patch) {
