@@ -25,8 +25,7 @@
   <Handle type="source" position={Position.Bottom} id="bottom" style={hidden} tabindex={-1} />
 
   <header class="head">
-    <span class="type">statement</span>
-    <span class="kind">{data.kind}</span>
+    <span class="type">{data.kind}</span>
     <span class={['author', 'by-' + data.locutor]}>
       <span class="who-dot"></span>{data.locutorLabel}
     </span>
@@ -114,13 +113,6 @@
 
   .type {
     color: #9a9182;
-  }
-
-  .kind {
-    color: #b6ae9f;
-    letter-spacing: 0.05em;
-    text-transform: none;
-    font-size: 10.5px;
   }
 
   .author {

@@ -20,9 +20,8 @@ live in memory until the page is reloaded.
 
 - A pan-and-zoom canvas, a dotted neutral background, a **Recadrer** button that
   fits the whole graph.
-- A statement is a card: header `statement`, its kind (`proposition` or
-  `question`) and the name of its locutor, its sentence, then its **creation
-  date**. A sentence stands on its own: a reformulation is the relation's
+- A statement is a card: header with its kind (`proposition` or `question`) and
+  the name of its locutor, its sentence, then its **creation date**. A sentence stands on its own: a reformulation is the relation's
   business, not a phrase opener.
 - A relation is a card whose header reads `relation` and its type from the model —
   `inference`, `same-as`, `undercut`, `answers`, `rebut`, or any of the fourteen.
@@ -77,9 +76,10 @@ locutor, without any of them owning it.
   nodes but folds the two that are a field or a footer: the locutor in the header,
   the stance in a line under the statement. What it costs is addressability — a
   folded stance cannot be the target of an edge, though the model allows it.
-- **One node kind, two statement kinds.** `statement` is the node; `proposition`
-  and `question` are its `kind`. The header shows both, which is what keeps a
-  question from looking like a second node kind.
+- **A statement card prints its kind, not its node kind.** `statement` is the node;
+  `proposition` and `question` are its `kind`. Printing both said the same thing
+  twice, and a question card reading `question` alone stopped looking like a second
+  node kind once the kind was named as a kind.
 - **Creation date and stance date are drawn apart.** They are two different acts:
   the statement is written on one day, the position is taken on another. The box
   labels the first (`Écrite le`), the stance card carries the second.
