@@ -1,5 +1,6 @@
 <script>
   import { Handle, Position } from '@xyflow/svelte';
+  import { graph } from './model.svelte.js';
 
   let { data } = $props();
 
@@ -20,6 +21,18 @@
   <span class="head">
     <span class="type">relation</span>
     <span class="kind">{data.kindLabel}</span>
+    <button
+      class="edit"
+      title="Modifier cette relation"
+      aria-label="Modifier cette relation"
+      onclick={(event) => {
+        event.stopPropagation();
+        graph.editing = data.id;
+      }}
+      onpointerdown={(event) => event.stopPropagation()}
+    >
+      Edit
+    </button>
   </span>
   <span class="label">{data.label}</span>
 </div>
@@ -39,14 +52,13 @@
     line-height: 1.35;
     white-space: nowrap;
     box-shadow: 0 1px 2px rgb(40 34 24 / 6%);
-    cursor: pointer;
+    cursor: default;
   }
 
   .head {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     font-size: 9px;
     letter-spacing: 0.09em;
     text-transform: uppercase;
@@ -56,8 +68,27 @@
     color: #a89e8b;
   }
 
+  .edit {
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: #a89e8b;
+    font: inherit;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .edit:hover {
+    border-color: currentColor;
+    color: #26221c;
+  }
+
   /* The type name comes from the relation dictionary, in the glossary's words. */
   .kind {
+    margin-left: auto;
     color: #6f6757;
     letter-spacing: 0.05em;
     text-transform: none;

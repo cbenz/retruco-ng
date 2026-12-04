@@ -36,13 +36,16 @@ live in memory until the page is reloaded.
   Edges carry an arrowhead on the member that plays the target role; a symmetric
   relation carries none.
 - A stance is a line at the foot of the statement it targets, one per locutor:
-  `Moi pour 20 sept. 2026`, `Bruno contre 22 sept. 2026`. The line shows who holds
-  it, how, and **the date that person took the position**, which is not the
-  statement's creation date. Clicking the line opens the list of stances on that
+  `Moi · pour · 20 sept. 2026`, `Bruno · contre · 22 sept. 2026`. The line shows
+  who holds it, how, and **the date that person took the position**, which is not
+  the statement's creation date. The sense is set as the wording of a relation,
+  in plain text: `pour` and `contre` are not badges or tags, they are what links
+  a locutor to a statement. Clicking the line opens the list of stances on that
   statement.
-- One click on a node opens an editor for its sentence, its kind and its date; a
-  relation's editor carries its wording and its date. Closing the modal writes
-  the draft back in memory.
+- A small **Edit** button in each card header opens its editor — a statement's
+  text, kind and date, or a relation's kind and date. A click on the card itself
+  does nothing (the card only drags), so reading never opens a modal. Closing the
+  editor writes the draft back in memory.
 - The reading date at the top hides every node dated after it, and the edges
   attached to them. Nodes and the header both use creation dates, so dragging the
   slider left reads the graph backwards in time.
@@ -61,10 +64,11 @@ screen.
 
 ## Where the drawing decides beyond the model
 
-- **A stance is a line, not a box.** The model makes it a node with a kind, a date
-  and a source; the screen folds it onto its target. The reader gains who-holds-
-  what-since-when in one glance, and the stance loses its own address: it cannot be
-  cited or linked like a node.
+- **A stance is a line, not a node on the canvas.** The model makes it a node — a
+  relation between a locutor and a target, reified so it can carry a kind, a date
+  and a source — and the screen folds it onto its target. The reader gains
+  who-holds-what-since-when in one glance, and the stance loses its own address: it
+  cannot be cited or linked like a node.
 - **Creation date and stance date are drawn side by side.** They are two different
   acts: the statement is written on one day, the position is taken on another. The
   box labels the first (`Écrite le`), the stance line carries the second.

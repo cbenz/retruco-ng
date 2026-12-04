@@ -46,7 +46,7 @@
   >
     {#if isStatement}
       <label class="field">
-        <span class="caption">Phrase</span>
+        <span class="caption">Texte</span>
         <textarea bind:value={text} rows="4"></textarea>
       </label>
 

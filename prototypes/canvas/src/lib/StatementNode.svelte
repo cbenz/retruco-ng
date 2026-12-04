@@ -20,6 +20,18 @@
     <span class="author by-{data.author}">
       <span class="who-dot"></span>{data.authorLabel}
     </span>
+    <button
+      class="edit"
+      title="Modifier cette phrase"
+      aria-label="Modifier cette phrase"
+      onclick={(event) => {
+        event.stopPropagation();
+        graph.editing = data.id;
+      }}
+      onpointerdown={(event) => event.stopPropagation()}
+    >
+      Edit
+    </button>
   </header>
 
   <p class="text">{data.text}</p>
@@ -63,7 +75,7 @@
     box-shadow: 0 1px 2px rgb(40 34 24 / 8%);
     font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
     color: #26221c;
-    cursor: pointer;
+    cursor: default;
   }
 
   .statement.is-question {
@@ -89,8 +101,7 @@
   .head {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 8px;
     padding-bottom: 6px;
     border-bottom: 1px solid #e6e1d6;
@@ -105,6 +116,7 @@
   }
 
   .author {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -112,6 +124,24 @@
     text-transform: none;
     font-size: 11px;
     color: #5d564a;
+  }
+
+  .edit {
+    padding: 1px 5px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: #a89e8b;
+    font: inherit;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .edit:hover {
+    border-color: #cfc9bd;
+    color: #26221c;
   }
 
   .who-dot {
@@ -164,25 +194,27 @@
     color: #26221c;
   }
 
+  /* The sense is a relation's wording, not a tag: plain text, set in the
+     locutor's line, so a stance reads as `Moi — pour — 20 sept. 2026`. */
   .sense {
-    padding: 0 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    line-height: 1.6;
+    font-size: 11px;
+  }
+
+  .sense::before {
+    content: '·';
+    margin-right: 7px;
+    color: #cfc9bd;
   }
 
   .sense.agree {
-    background: #e8efe3;
     color: #3d5530;
   }
 
   .sense.disagree {
-    background: #f6e6e2;
     color: #7a3a2c;
   }
 
   .sense.examine {
-    background: #f2efe4;
     color: #6b6047;
   }
 

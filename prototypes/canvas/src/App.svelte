@@ -84,6 +84,7 @@
         position: { ...graph.positions[relation.id] },
         hidden: !graph.isRead(relation),
         data: {
+          id: relation.id,
           relation: relation.relation,
           kindLabel: relation.relation,
           label: graph.label(relation),
@@ -193,9 +194,6 @@
       maxZoom={1.8}
       nodesConnectable={false}
       deleteKey={[]}
-      onnodeclick={({ node }) => {
-        graph.editing = node.id;
-      }}
       onnodedragstop={({ nodes: dragged }) => graph.move(dragged)}
     >
       <Background gap={26} size={1} patternColor="#ddd8cd" />
